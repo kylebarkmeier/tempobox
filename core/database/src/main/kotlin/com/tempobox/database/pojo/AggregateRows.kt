@@ -101,6 +101,12 @@ data class CollageAlbumRow(
     val trackCount: Int,
 )
 
+/** (path, mtime) of a track with embedded art: the artwork cache's version source. */
+data class ArtworkVersionRow(
+    val filePath: String,
+    val dateModifiedMs: Long,
+)
+
 /** (path, mtime, size, added) projection for the scanner's change diff. */
 data class TrackScanMeta(
     val filePath: String,

@@ -65,6 +65,16 @@ class LibraryRepositoryTest {
     }
 
     @Test
+    fun `artwork versions map each art track's path to its stored mtime`() = runTest {
+        db.trackDao().insert(
+            Track(filePath = "/a.mp3", title = "A", hasEmbeddedArt = true, dateModifiedMs = 42).toEntity(),
+        )
+        db.trackDao().insert(Track(filePath = "/b.mp3", title = "B").toEntity())
+
+        assertThat(repository.observeArtworkVersions().first()).containsExactly("/a.mp3", 42L)
+    }
+
+    @Test
     fun `setRating clamps to 0-5`() = runTest {
         val id = seed("/a.mp3")
         repository.setRating(id, 99)

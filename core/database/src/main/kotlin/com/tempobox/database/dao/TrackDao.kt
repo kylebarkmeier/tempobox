@@ -9,6 +9,7 @@ import androidx.room.Update
 import com.tempobox.database.entity.TrackEntity
 import com.tempobox.database.pojo.AlbumArtistRow
 import com.tempobox.database.pojo.AlbumRow
+import com.tempobox.database.pojo.ArtworkVersionRow
 import com.tempobox.database.pojo.CollageAlbumRow
 import com.tempobox.database.pojo.GenreRow
 import com.tempobox.database.pojo.TrackScanMeta
@@ -90,6 +91,10 @@ interface TrackDao {
 
     @Query("SELECT * FROM tracks")
     fun observeAll(): Flow<List<TrackEntity>>
+
+    /** Path and stored mtime of every track with embedded art (artwork cache keys). */
+    @Query("SELECT filePath, dateModifiedMs FROM tracks WHERE hasEmbeddedArt")
+    fun observeArtworkVersions(): Flow<List<ArtworkVersionRow>>
 
     @Query("SELECT * FROM tracks WHERE album = :album AND albumArtist = :albumArtist ORDER BY discNumber, trackNumber, title COLLATE NOCASE")
     fun observeAlbumTracks(album: String, albumArtist: String): Flow<List<TrackEntity>>

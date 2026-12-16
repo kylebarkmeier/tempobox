@@ -73,6 +73,20 @@ class TrackDaoTest {
     }
 
     @Test
+    fun `artwork versions list only tracks with art, with their stored mtime`() = runTest {
+        dao.upsertKeepingUserData(
+            listOf(
+                entity("/art.mp3", modified = 5000, hasArt = true),
+                entity("/plain.mp3", modified = 6000, hasArt = false),
+            ),
+        )
+
+        val rows = dao.observeArtworkVersions().first()
+
+        assertThat(rows.map { it.filePath to it.dateModifiedMs }).containsExactly("/art.mp3" to 5000L)
+    }
+
+    @Test
     fun `upsert inserts new paths`() = runTest {
         dao.upsertKeepingUserData(listOf(entity("/a.mp3"), entity("/b.mp3")))
         assertThat(dao.count()).isEqualTo(2)

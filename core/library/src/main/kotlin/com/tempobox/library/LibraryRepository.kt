@@ -17,6 +17,7 @@ import com.tempobox.model.sortTracks
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import com.tempobox.tags.TagWriter
@@ -45,6 +46,17 @@ class LibraryRepository @Inject constructor(
 ) {
 
     // ------------------------------------------------------------------ tracks
+
+    /**
+     * Stored mtime of every track with embedded art, by path. The artwork
+     * cache keys art on it, so a list row's cache key needs no file stat on
+     * the main thread. The scanner stores each file's mtime and
+     * [editArtwork] bumps it, so a changed cover gets a new key.
+     */
+    fun observeArtworkVersions(): Flow<Map<String, Long>> =
+        trackDao.observeArtworkVersions()
+            .map { rows -> rows.associate { it.filePath to it.dateModifiedMs } }
+            .flowOn(ioDispatcher)
 
     fun observeTracks(sort: SortSpec = SortSpec()): Flow<List<Track>> =
         trackDao.observeAll().map { rows ->
