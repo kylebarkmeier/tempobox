@@ -1,6 +1,8 @@
 package com.tempobox.playback
 
+import androidx.media3.common.Player
 import com.google.common.truth.Truth.assertThat
+import com.tempobox.model.RepeatMode
 import org.junit.Test
 
 /** Restore-index remapping when stored rows vanished before the restore. */
@@ -36,5 +38,22 @@ class QueueRestoreTest {
     @Test
     fun `negative stored index maps to the start`() {
         assertThat(QueueRestore.remapIndex(listOf(1L, 2L), listOf(1L, 2L), -1)).isEqualTo(0)
+    }
+
+    @Test
+    fun `a resumption for playback restores the stored repeat mode`() {
+        assertThat(QueueRestore.repeatModeToApply(RepeatMode.OFF, isForPlayback = true))
+            .isEqualTo(Player.REPEAT_MODE_OFF)
+        assertThat(QueueRestore.repeatModeToApply(RepeatMode.ALL, isForPlayback = true))
+            .isEqualTo(Player.REPEAT_MODE_ALL)
+        assertThat(QueueRestore.repeatModeToApply(RepeatMode.ONE, isForPlayback = true))
+            .isEqualTo(Player.REPEAT_MODE_ONE)
+    }
+
+    @Test
+    fun `a metadata-only resumption leaves the repeat mode alone`() {
+        RepeatMode.entries.forEach { stored ->
+            assertThat(QueueRestore.repeatModeToApply(stored, isForPlayback = false)).isNull()
+        }
     }
 }

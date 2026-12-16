@@ -397,7 +397,7 @@ class PlaybackService : MediaLibraryService() {
             isForPlayback: Boolean,
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> =
             scope.loggedFuture(TAG, "onPlaybackResumption") {
-                resumptionQueue() ?: throw UnsupportedOperationException("nothing to resume")
+                resumptionQueue(isForPlayback) ?: throw UnsupportedOperationException("nothing to resume")
             }
 
         // ------------------------------------------------------ voice search
@@ -594,7 +594,7 @@ class PlaybackService : MediaLibraryService() {
     private suspend fun buildVoiceQueue(query: String): VoiceQueue {
         val resolution = voiceSearch.resolve(query)
         if (resolution == null) {
-            resumptionQueue()?.let { return VoiceQueue(it, "no match; resumed the saved queue") }
+            resumptionQueue(isForPlayback = true)?.let { return VoiceQueue(it, "no match; resumed the saved queue") }
             val all = voiceSearch.wholeLibrary(shuffle = true)
                 ?: throw UnsupportedOperationException("no match; the library is empty")
             return VoiceQueue(queueOf(all), "no match; shuffled the whole library (${all.tracks.size} tracks)")
@@ -625,19 +625,16 @@ class PlaybackService : MediaLibraryService() {
     /**
      * The persisted queue as a resumption payload, or null when persistence is
      * off (a stale snapshot must not come back through the car's play button)
-     * or nothing usable was saved. Also restores the saved repeat mode.
+     * or nothing usable was saved. Also restores the saved repeat mode, but
+     * only when [isForPlayback] (see [QueueRestore.repeatModeToApply]).
      */
-    private suspend fun resumptionQueue(): MediaSession.MediaItemsWithStartPosition? {
+    private suspend fun resumptionQueue(isForPlayback: Boolean): MediaSession.MediaItemsWithStartPosition? {
         if (settingsState.value?.queue?.persistQueue == false) return null
         val snapshot = stateStore.load() ?: return null
         val tracks = libraryRepository.getTracksByIds(snapshot.trackIds)
         if (tracks.isEmpty()) return null
         val items = tracks.map { MediaItems.toMediaItem(it, uid = nextServiceUid()) }
-        player.repeatMode = when (snapshot.repeatMode) {
-            RepeatMode.OFF -> Player.REPEAT_MODE_OFF
-            RepeatMode.ALL -> Player.REPEAT_MODE_ALL
-            RepeatMode.ONE -> Player.REPEAT_MODE_ONE
-        }
+        QueueRestore.repeatModeToApply(snapshot.repeatMode, isForPlayback)?.let { player.repeatMode = it }
         // Rows can be gone since the snapshot; the stored index must shift
         // with the dropped entries or an unrelated track resumes.
         val index = QueueRestore.remapIndex(

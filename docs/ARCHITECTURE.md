@@ -213,7 +213,11 @@ one file per album.
   controllers resolve to null, not a crash). Tapping a browse leaf expands in
   `onSetMediaItems` to its whole context (album or playlist) with the tapped
   track first, the same contract as tapping a row in the app; the car's play
-  button rebuilds the persisted queue via `onPlaybackResumption`.
+  button rebuilds the persisted queue via `onPlaybackResumption`. Media3
+  also calls it with `isForPlayback = false` when System UI only wants the
+  resume card at boot; that call hands out the queue but leaves the player's
+  repeat mode alone, since changing it would save the still-empty player
+  over the stored queue.
 - Voice queries (the assistant's play-from-search through `MainActivity`'s
   intent, another controller's as `requestMetadata.searchQuery` on the
   session, Auto's search screen via `onSearch`, the in-app dialog) resolve
