@@ -5,6 +5,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
@@ -14,12 +19,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 
 /**
@@ -47,24 +55,44 @@ fun SearchTitleField(
     placeholder: String = "Search",
 ) {
     val focusRequester = remember { FocusRequester() }
+    // Not rememberSaveable: the callers' queries are not saved state, so a
+    // recreated field must start from the query that filters the list.
+    val state = remember { TextFieldState(query, TextRange(query.length)) }
+    val sync = remember { SearchQuerySync() }
+    val currentOnQueryChange by rememberUpdatedState(onQueryChange)
+    fun send(text: String) {
+        sync.onEdit(text)
+        currentOnQueryChange(text)
+    }
+    // Runs inside each user edit, so the caller hears about it before any
+    // later input (a tab tap that closes the search) is handled.
+    val reportEdits = remember {
+        InputTransformation {
+            val text = asCharSequence().toString()
+            if (text != state.text.toString()) send(text)
+        }
+    }
+    LaunchedEffect(query) {
+        sync.onQuery(query, state.text.toString())?.let(state::setTextAndPlaceCursorAtEnd)
+    }
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BasicTextField(
-            value = query,
-            onValueChange = onQueryChange,
+            state = state,
+            inputTransformation = reportEdits,
             modifier = Modifier
                 .weight(1f)
                 .focusRequester(focusRequester),
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             textStyle = MaterialTheme.typography.bodyLarge
                 .copy(color = MaterialTheme.colorScheme.onSurface),
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            decorationBox = { innerTextField ->
+            decorator = { innerTextField ->
                 Box {
-                    if (query.isEmpty()) {
+                    if (state.text.isEmpty()) {
                         Text(
                             placeholder,
                             style = MaterialTheme.typography.bodyLarge,
@@ -76,10 +104,21 @@ fun SearchTitleField(
                 }
             },
         )
-        IconButton(onClick = { if (query.isEmpty()) onClose() else onQueryChange("") }) {
+        val empty = state.text.isEmpty()
+        IconButton(
+            onClick = {
+                if (empty) {
+                    onClose()
+                } else {
+                    // Programmatic edits skip the input transformation.
+                    state.clearText()
+                    send("")
+                }
+            },
+        ) {
             Icon(
                 Icons.Filled.Close,
-                contentDescription = if (query.isEmpty()) "Close search" else "Clear search",
+                contentDescription = if (empty) "Close search" else "Clear search",
             )
         }
     }

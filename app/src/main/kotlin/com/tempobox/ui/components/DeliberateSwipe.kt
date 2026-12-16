@@ -35,6 +35,12 @@ fun rememberDeliberateSwipeState(
 ): DeliberateSwipeState {
     val widthPx = remember { intArrayOf(0) }
     val stateHolder = remember { arrayOfNulls<SwipeToDismissBoxState>(1) }
+    // confirmValueChange is deprecated with no replacement. Material's advice
+    // is to leave disallowed anchors out of the anchor set, but the rule here
+    // depends on how far this gesture dragged, which a fixed anchor set can't
+    // express, and SwipeToDismissBoxState doesn't take custom anchors. Without
+    // the veto, a quick flick while scrolling fires the swipe action again.
+    @Suppress("DEPRECATION")
     val state = rememberSwipeToDismissBoxState(
         positionalThreshold = { totalDistance -> totalDistance * fraction },
         confirmValueChange = { value ->

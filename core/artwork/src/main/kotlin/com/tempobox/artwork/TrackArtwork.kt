@@ -2,6 +2,7 @@ package com.tempobox.artwork
 
 import android.util.Log
 import coil.ImageLoader
+import coil.annotation.ExperimentalCoilApi
 import coil.decode.DataSource
 import coil.decode.ImageSource
 import coil.disk.DiskCache
@@ -33,6 +34,7 @@ data class TrackArtwork(val path: String)
  * class, not on every memory-cache miss. Larger or unsized requests (Now
  * Playing) read the tag and decode the original as before.
  */
+@OptIn(ExperimentalCoilApi::class) // Coil marks its disk cache API experimental.
 class TrackArtworkFetcher(
     private val model: TrackArtwork,
     private val options: Options,

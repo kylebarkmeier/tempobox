@@ -53,7 +53,6 @@ fun SwitchRow(
         else MaterialTheme.colorScheme.onSurface
     val supporting = if (gated) gateReason else subtitle
     ListItem(
-        headlineContent = { Text(title, color = titleColor) },
         supportingContent = supporting?.let { { Text(it) } },
         trailingContent = {
             Switch(checked = !gated && checked, onCheckedChange = onToggle, enabled = !gated)
@@ -63,7 +62,7 @@ fun SwitchRow(
             .clickable {
                 if (gated) onGateClick?.invoke() else onToggle(!checked)
             },
-    )
+    ) { Text(title, color = titleColor) }
 }
 
 /** Row that opens a dropdown of [options]; shows the current label. */
@@ -78,13 +77,12 @@ fun DropdownRow(
     var open by remember { mutableStateOf(false) }
     Box {
         ListItem(
-            headlineContent = { Text(title) },
             supportingContent = subtitle?.let { { Text(it) } },
             trailingContent = { Text(currentLabel, color = MaterialTheme.colorScheme.primary) },
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable { open = true },
-        )
+        ) { Text(title) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             options.forEachIndexed { index, label ->
                 DropdownMenuItem(
@@ -122,12 +120,11 @@ fun ActionRow(
     }
     val supporting = if (gated) gateReason else subtitle
     ListItem(
-        headlineContent = { Text(title, color = titleColor) },
         supportingContent = supporting?.let { { Text(it) } },
         modifier = Modifier
             .fillMaxWidth()
             .clickable { if (gated) onGateClick?.invoke() else onClick() },
-    )
+    ) { Text(title, color = titleColor) }
 }
 
 /** Material's standard disabled-content alpha. */

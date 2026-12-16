@@ -66,7 +66,6 @@ fun NowPlayingSection(viewModel: SettingsViewModel) {
         TrackInfoField.entries.forEach { field ->
             val enabled = field in settings.nowPlaying.trackInfoFields
             ListItem(
-                headlineContent = { Text(infoFieldName(field)) },
                 trailingContent = {
                     Checkbox(
                         checked = enabled,
@@ -83,7 +82,7 @@ fun NowPlayingSection(viewModel: SettingsViewModel) {
                         },
                     )
                 },
-            )
+            ) { Text(infoFieldName(field)) }
         }
     }
 }

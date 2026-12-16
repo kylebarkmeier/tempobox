@@ -80,13 +80,12 @@ fun LibrarySection(viewModel: SettingsViewModel) {
     SettingsSection("Locations") {
         settings.library.locations.forEach { path ->
             ListItem(
-                headlineContent = { Text(path) },
                 trailingContent = {
                     IconButton(onClick = { viewModel.removeLibraryLocation(path) }) {
                         Icon(Icons.Filled.Delete, contentDescription = "Remove $path")
                     }
                 },
-            )
+            ) { Text(path) }
         }
         ActionRow("Add folder…", "Pick with the system folder browser") {
             folderPicker.launch(null)
@@ -259,7 +258,6 @@ fun UiSection(viewModel: SettingsViewModel) {
         settings.ui.drawerItems.forEach { item ->
             when (item) {
                 is DrawerItem.LibraryView -> ListItem(
-                    headlineContent = { Text(item.label) },
                     supportingContent = { Text("Library shortcut") },
                     trailingContent = {
                         IconButton(onClick = {
@@ -270,11 +268,10 @@ fun UiSection(viewModel: SettingsViewModel) {
                             Icon(Icons.Filled.Delete, contentDescription = "Remove ${item.label}")
                         }
                     },
-                )
+                ) { Text(item.label) }
                 else -> ListItem(
-                    headlineContent = { Text(builtInLabel(item)) },
                     supportingContent = { Text("Built-in") },
-                )
+                ) { Text(builtInLabel(item)) }
             }
         }
         ActionRow("Add library shortcut…", "Pin a library view to the drawer") {
@@ -355,12 +352,11 @@ private fun AddDrawerItemDialog(
                 Column {
                     LibraryTab.entries.forEach { candidate ->
                         ListItem(
-                            headlineContent = { Text(tabName(candidate)) },
                             modifier = Modifier.clickable {
                                 tab = candidate
                                 step = 1
                             },
-                        )
+                        ) { Text(tabName(candidate)) }
                     }
                 }
             },

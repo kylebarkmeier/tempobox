@@ -113,7 +113,7 @@ class ArtistImageRepository @Inject constructor(
                 Log.w(TAG, "Discogs returned HTTP ${response.code} for $artistName")
                 return Lookup.Failed
             }
-            val body = response.body?.string() ?: return Lookup.Failed
+            val body = response.body.string()
             // Minimal parse: first result's cover_image (skip Discogs' grey
             // "spacer.gif" placeholder).
             val cover = Regex("\"cover_image\"\\s*:\\s*\"([^\"]+)\"").find(body)
