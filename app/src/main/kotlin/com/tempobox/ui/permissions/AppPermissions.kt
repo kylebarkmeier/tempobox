@@ -1,6 +1,7 @@
 package com.tempobox.ui.permissions
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -53,6 +54,7 @@ object PermissionGates {
     fun localNetworkRequired(sdkInt: Int): Boolean = sdkInt >= 37
 
     /** The permission that lets the scanner read audio files on this API level. */
+    @SuppressLint("InlinedApi") // READ_MEDIA_AUDIO is only returned on API 33+.
     fun readAudioPermission(sdkInt: Int): String =
         if (sdkInt >= Build.VERSION_CODES.TIRAMISU) {
             Manifest.permission.READ_MEDIA_AUDIO
@@ -76,7 +78,11 @@ fun openAppSettings(context: Context) {
     )
 }
 
-/** Current grants, checked fresh every call. */
+/**
+ * Current grants, checked fresh every call. Each API-gated permission is only
+ * checked where its [PermissionGates] function says it exists.
+ */
+@SuppressLint("InlinedApi")
 fun checkAppPermissions(context: Context): AppPermissions {
     val sdk = Build.VERSION.SDK_INT
     fun granted(permission: String): Boolean =

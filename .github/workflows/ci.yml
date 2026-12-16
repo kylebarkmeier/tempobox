@@ -112,6 +112,12 @@ jobs:
       - name: Set up Gradle (with build cache)
         uses: gradle/actions/setup-gradle@v6
 
+      # The emulator connects to the adb server as it boots, and the runner's
+      # boot check is the first adb call; with no server running yet, both
+      # log errors. Start it first.
+      - name: Start the adb server
+        run: $ANDROID_HOME/platform-tools/adb start-server
+
       - name: Run instrumented tests
         id: instrumented
         uses: reactivecircus/android-emulator-runner@v2
@@ -120,7 +126,9 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          # -no-metrics answers the emulator's metrics prompt, which it prints
+          # as a warning banner and plans to make blocking.
+          emulator-options: -no-snapshot -no-window -gpu swangle_indirect -noaudio -no-boot-anim -no-metrics
           script: ./gradlew :app:connectedDebugAndroidTest --stacktrace
 
       # Gradle logs nothing per test for connected tests, and the emulator

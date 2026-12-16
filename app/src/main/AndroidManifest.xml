@@ -125,10 +125,14 @@
             android:resource="@xml/automotive_app_desc" />
 
         <!-- Media playback service: lockscreen controls, notification, AVRCP,
-             and the media-browser tree for Android Auto -->
+             and the media-browser tree for Android Auto. Exported without a
+             permission because other apps' controllers (Auto, watches, System
+             UI) must bind to it; PlaybackService.onConnect decides what each
+             controller may do. -->
         <service
             android:name="com.tempobox.playback.PlaybackService"
             android:exported="true"
+            tools:ignore="ExportedService"
             android:foregroundServiceType="mediaPlayback">
             <intent-filter>
                 <action android:name="androidx.media3.session.MediaLibraryService" />

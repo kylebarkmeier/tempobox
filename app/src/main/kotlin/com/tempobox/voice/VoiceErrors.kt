@@ -1,5 +1,6 @@
 package com.tempobox.voice
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.net.ConnectivityManager
 import android.speech.SpeechRecognizer
@@ -35,7 +36,11 @@ internal fun recognizerErrorMessage(code: Int, offline: Boolean = false): String
     return if (offline && code in OFFLINE_CODES) "$reason. $OFFLINE_HINT" else reason
 }
 
-/** The codes an unconnected phone's speech service answers with. */
+/**
+ * The codes an unconnected phone's speech service answers with. The API 31
+ * code is a plain int that older services never send.
+ */
+@SuppressLint("InlinedApi")
 private val OFFLINE_CODES = setOf(
     SpeechRecognizer.ERROR_NO_MATCH,
     SpeechRecognizer.ERROR_NETWORK,
