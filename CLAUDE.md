@@ -3,7 +3,7 @@
 Concise context for AI agents (and humans) working on this repo. Design rationale: `docs/ARCHITECTURE.md`.
 
 ## What this is
-Android music player. Kotlin 2.4 / Jetpack Compose / Material 3 / Media3 (ExoPlayer) / Room / Hilt / DataStore.
+Android music player. Kotlin 2.5 / Jetpack Compose / Material 3 / Media3 (ExoPlayer) / Room / Hilt / DataStore.
 Package root: `com.tempobox`. minSdk 26, targetSdk 35, compileSdk 37. Gradle 9.8.0 + AGP 9.4.1 (built-in Kotlin, no kotlin-android plugin), convention plugins in `build-logic/`.
 
 ## Module map (dependencies point downward only)
@@ -70,7 +70,7 @@ Package root: `com.tempobox`. minSdk 26, targetSdk 35, compileSdk 37. Gradle 9.8
 - Robolectric tests pin `sdk=35` in each module's `src/test/resources/robolectric.properties`: Robolectric 4.17 needs at least JDK 21 to emulate SDK 36+, and CI runs tests on JDK 17.
 - Media3: the service side is a `MediaLibraryService` (serves Android Auto's browse tree too); UI code always goes through `PlayerConnection` (never a raw ExoPlayer reference in composables).
 - Never loop per-item timeline ops (`moveMediaItem`/`removeMediaItem`) over a queue: each timeline change re-broadcasts the whole queue to Bluetooth AVRCP, which can OOM the BT stack and ANR the app. Batch through `QueueReorder`.
-- CodeQL cannot parse Kotlin 2.4 yet, so the CodeQL workflow scans only the `actions` language. Re-enable `java-kotlin` when the extractor catches up.
+- CodeQL cannot parse Kotlin 2.4 or later yet, so the CodeQL workflow scans only the `actions` language. Re-enable `java-kotlin` when the extractor catches up.
 - ALAC plays via device MediaCodec; see README "Codecs".
 - DLNA network play is cleartext HTTP: the app's network security config permits cleartext globally (Discogs stays HTTPS). Android 17+ also gates LAN sockets behind the runtime permission ACCESS_LOCAL_NETWORK; discovery sends fail with EPERM without it, and a grant made while the process runs takes effect only after an app restart.
 - The queue is persisted across restarts in DataStore by `PlaybackStateStore` in `core:playback`.
