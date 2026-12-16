@@ -36,6 +36,7 @@ import com.tempobox.model.NowPlayingState
 import com.tempobox.playback.PlayerConnection
 import com.tempobox.ui.queue.QueuePanel
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -77,6 +78,9 @@ class NowPlayingSheetState(
         private set
 
     private var dragging = false
+
+    /** The latest settle of the queue layer; active from launch until it lands or is replaced. */
+    private var queueSettle: Job? = null
     private var lastDragTarget: SheetDragTarget? = null
 
     /**
@@ -209,7 +213,7 @@ class NowPlayingSheetState(
                 initialVelocity = sheetVelocity,
             )
         }
-        scope.launch {
+        queueSettle = scope.launch {
             queueOffsetPx.animateTo(
                 if (targetQueueShown) 0f else queueHiddenOffsetPx,
                 initialVelocity = queueVelocity,
@@ -264,8 +268,11 @@ class NowPlayingSheetState(
 
         override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
             // Flings never move the layer, so this only catches a layer left
-            // off its anchors; it settles by position, not by the fling.
-            if (queueBetweenAnchors()) settleQueue(0f)
+            // off its anchors with nothing settling it. A settle started by
+            // onPreFling is still between anchors here (its animation has not
+            // run a frame yet); re-settling it by position would turn a quick
+            // short flick back toward the shown anchor.
+            if (queueBetweenAnchors() && queueSettle?.isActive != true) settleQueue(0f)
             return Velocity.Zero
         }
     }

@@ -133,7 +133,12 @@ Now Playing the queue list hands its leftover scroll to the drawer through
 scrolled on the gesture's first drag event, the gesture stays with the list
 and stops at the top; if the list was already at the top, the leftover pulls
 the drawer down. Fling leftovers never move the drawer, so a fast swipe from
-mid-list lands at the top with the queue still open.
+mid-list lands at the top with the queue still open. On release of a gesture
+the drawer owned, `onPreFling` settles it using the release velocity, so a
+short quick flick closes the queue. `onPostFling` runs right after, while that
+settle has not moved the drawer yet, so it re-settles by position only when no
+settle is running; otherwise a flick released above the halfway point would
+reopen the queue.
 
 **Settings are one typed snapshot.** Preferences DataStore stores each
 settings *group* as JSON under one key; decoding is defensive (corrupt value →

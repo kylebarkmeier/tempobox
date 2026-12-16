@@ -394,6 +394,35 @@ class NowPlayingFlowTest {
     }
 
     @Test
+    fun queueShortFlick_atTop_closesTheQueue() {
+        openLongQueueInDrawer()
+        // The drawer opens at the playing track, the first entry: list at top.
+        assertEquals(0f, queueScrollPx(), 0.5f)
+
+        // A short quick flick, well short of half the screen.
+        composeRule.onNodeWithTag("nowPlayingQueue").performTouchInput {
+            swipeDown(startY = height * 0.3f, endY = height * 0.42f, durationMillis = 80)
+        }
+        composeRule.waitForTextGone("Queue (40)")
+    }
+
+    @Test
+    fun queueShortFlick_afterScrollingBackToTop_closesTheQueue() {
+        openLongQueueInDrawer()
+        scrollQueueAwayFromTop()
+        composeRule.onNodeWithTag("nowPlayingQueue").performTouchInput {
+            swipeDown(startY = height * 0.3f, endY = height * 0.95f, durationMillis = 300)
+        }
+        composeRule.waitForIdle()
+        assertEquals(0f, queueScrollPx(), 0.5f)
+
+        composeRule.onNodeWithTag("nowPlayingQueue").performTouchInput {
+            swipeDown(startY = height * 0.3f, endY = height * 0.42f, durationMillis = 80)
+        }
+        composeRule.waitForTextGone("Queue (40)")
+    }
+
+    @Test
     fun queueFlick_fromMidList_endsAtTop_withTheQueueStillOpen() {
         openLongQueueInDrawer()
         scrollQueueAwayFromTop()
