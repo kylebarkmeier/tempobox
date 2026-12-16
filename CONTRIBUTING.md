@@ -28,8 +28,37 @@ design in depth. Reading those two first will save you time.
 
 1. Fork/branch from `main`.
 2. Make the change + tests; keep commits focused with imperative subjects.
-3. Ensure CI passes (unit tests, lint, debug build run on every PR).
+3. Ensure CI passes (unit tests, lint, the debug build and the instrumented
+   tests on an emulator run on every PR).
 4. Describe *why* in the PR body; link an issue if one exists.
+5. Ask CodeRabbit for a review when the change calls for one (below).
+
+### CodeRabbit reviews
+
+CodeRabbit does not review on its own (`.coderabbit.yaml` turns automatic
+reviews off). Ask for a review by commenting `@coderabbitai review` on the
+PR when the change is large or risky enough that a second reviewer is worth
+the wait (it allows about one review an hour):
+
+- roughly 300 or more changed lines outside tests, generated files and docs,
+  or changes spread across several modules;
+- anything in playback, the media session or Android Auto, queue
+  persistence, the scanner, tag writes, file deletion or the database
+  schema;
+- new permissions, network calls, exported components or other
+  security-relevant code;
+- concurrency, coroutine or lifecycle changes, or a migration off an API
+  whose behavior could quietly differ.
+
+Skip it for dependency bumps with green CI, docs-only changes, test-only
+changes and small, contained fixes. When unsure, ask.
+
+Ask before enabling auto-merge, and enable it once the review is handled:
+auto-merge does not wait for a review it does not know is coming. Fix the
+valid findings and reply to the wrong ones with evidence; a
+CHANGES_REQUESTED review blocks the merge until it is resolved. Pushes do
+not trigger a re-review, so comment `@coderabbitai review` again if the
+fixes need another look.
 
 ## Reporting bugs
 

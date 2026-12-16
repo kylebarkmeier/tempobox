@@ -47,6 +47,7 @@ Package root: `com.tempobox`. minSdk 26, targetSdk 35, compileSdk 37.1. Gradle 9
 - Before pushing, run the unit test tasks for every module you touched. Lint and the full build are CI's job.
 - Instrumented tests run on the CI emulator on every PR and every push to main. They gate merges once the job is a required status check, so a PR is not done while they fail.
 - One topic per PR. Resolve conflicts by rebasing the branch; never force-push main.
+- CodeRabbit reviews a PR only when asked (`.coderabbit.yaml` turns automatic reviews off). CONTRIBUTING.md "CodeRabbit reviews" says when a change is large or risky enough to ask, and to ask before enabling auto-merge.
 
 ## Safety
 - A personal phone may be connected over adb. Never run connected tests, install builds, or touch on-device app data unless the user asked for that in the current session.
