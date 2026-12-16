@@ -39,6 +39,7 @@ import com.tempobox.ui.library.LibraryItem
 /**
  * Standard track row: art, title, artist, duration, rating stars, 3-dot menu.
  * Tap plays (behavior injected by the hosting list via [onClick]).
+ * [leading] goes before the art (the playlist view's drag handle).
  */
 @Composable
 fun TrackRow(
@@ -47,6 +48,7 @@ fun TrackRow(
     modifier: Modifier = Modifier,
     subtitle: String = track.artist.ifBlank { track.effectiveAlbumArtist },
     menuExtras: List<Pair<String, () -> Unit>> = emptyList(),
+    leading: (@Composable () -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     Row(
@@ -56,6 +58,7 @@ fun TrackRow(
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        leading?.invoke()
         TrackArt(
             trackPath = if (track.hasEmbeddedArt) track.filePath else null,
             modifier = Modifier.size(48.dp),

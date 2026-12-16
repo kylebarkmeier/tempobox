@@ -24,7 +24,8 @@ Bluetooth behavior. No cloud account, no ads, no telemetry.
   track, album and artist as far as possible), and **rating-biased**
   (favors your 5★ tracks)
 - Play queue that survives restarts (configurable), with multi-select,
-  swipe-to-remove, and an animated now-playing indicator; the queue opens
+  swipe-to-remove, drag to reorder (grip at the row start), and an animated
+  now-playing indicator; the queue opens
   scrolled to the playing track, whatever the queue order (shuffle off
   included)
 - Swipe-driven Now Playing: drag the mini player up into the full view and
@@ -72,6 +73,9 @@ Bluetooth behavior. No cloud account, no ads, no telemetry.
   imported automatically
 - Remove single entries from a playlist with the row menu (duplicates are
   removable one copy at a time)
+- Drag a playlist's rows by their grip to reorder it; the new order is saved
+  to the playlist and its `.m3u8` file when you let go (shown while the
+  playlist is in playlist order with no search active)
 - Everything the app creates or modifies is written as UTF-8 **M3U8**
 - **Auto (smart) playlists** built from Title / Artist / Album Artist / Album /
   Genre / Year / Rating / Track number / Disc number conditions, with `<` / `>`

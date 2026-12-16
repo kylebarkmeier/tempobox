@@ -78,6 +78,16 @@ class QueueViewModel @Inject constructor(
 
     fun remove(uid: Long) = player.removeQueueItems(listOf(uid))
 
+    /**
+     * Commits a drag: [uid] was dropped where it sits in [displayedOrder].
+     * Ignored while a search narrows the view, where the displayed
+     * neighbours are not the queue's (the panel offers no handle then).
+     */
+    fun move(uid: Long, displayedOrder: List<Long>) {
+        if (_searchQuery.value.isNotBlank()) return
+        player.moveQueueItem(uid, displayedOrder)
+    }
+
     fun clearQueue() {
         player.clearQueue()
         _selection.value = null

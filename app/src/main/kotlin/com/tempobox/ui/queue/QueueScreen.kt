@@ -34,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -55,20 +56,24 @@ import com.tempobox.common.TimeFormat
 import com.tempobox.model.QueueItem
 import com.tempobox.ui.components.ActionDialogHost
 import com.tempobox.ui.components.ConfirmDialog
+import com.tempobox.ui.components.DragHandle
 import com.tempobox.ui.components.FastScrollLazyColumn
 import com.tempobox.ui.components.LibraryItemMenu
 import com.tempobox.ui.components.SearchIconButton
 import com.tempobox.ui.components.SearchTitleField
 import com.tempobox.ui.components.TrackArt
+import com.tempobox.ui.components.rememberDragOrder
 import com.tempobox.ui.library.LibraryActionsViewModel
 import com.tempobox.ui.library.LibraryItem
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import sh.calvin.reorderable.ReorderableItem
 
 /**
  * Play queue view (product spec): each row shows art, artist, title, time and
- * the standard 3-dot menu; swipe removes; Clear button up top; multi-select
+ * the standard 3-dot menu; swipe removes; the grip at the row start drags it
+ * to a new place; Clear button up top; multi-select
  * via toggle button or long-press, exposing remove / save-to-playlist /
  * edit-tags bulk actions. The playing row gets a highlight + animated bars.
  */
@@ -194,22 +199,46 @@ fun QueuePanel(onBack: (() -> Unit)? = null, hostActionDialogs: Boolean = true) 
             openedAtCurrent = true
             if (index >= 0) listState.scrollToItem(index)
         }
+        // Drag to reorder works on the whole queue only: a filtered view
+        // hides the neighbours a drop is placed against, and multi-select
+        // owns the rows' gestures.
+        val canReorder = !multiSelect && searchQuery.isBlank()
+        val (dragOrder, reorderState) = rememberDragOrder(visibleQueue, listState) { it.uid }
         FastScrollLazyColumn(Modifier.fillMaxSize(), state = listState) {
-            itemsIndexed(visibleQueue, key = { _, item -> item.uid }) { _, item ->
-                QueueRow(
-                    item = item,
-                    isCurrent = item.uid == currentUid,
-                    isPlaying = state.isPlaying,
-                    selected = selection?.contains(item.uid) == true,
-                    multiSelect = multiSelect,
-                    actions = actions,
-                    onClick = {
-                        if (multiSelect) viewModel.toggleSelected(item.uid)
-                        else viewModel.playItem(item.uid)
-                    },
-                    onLongPress = { viewModel.startMultiSelect(item.uid) },
-                    onSwipedAway = { viewModel.remove(item.uid) },
-                )
+            itemsIndexed(dragOrder.items, key = { _, item -> item.uid }) { _, item ->
+                ReorderableItem(reorderState, key = item.uid, enabled = canReorder) { isDragging ->
+                    // Opaque and lifted while dragged, so the rows it passes stay hidden.
+                    Surface(shadowElevation = if (isDragging) 6.dp else 0.dp) {
+                        QueueRow(
+                            item = item,
+                            isCurrent = item.uid == currentUid,
+                            isPlaying = state.isPlaying,
+                            selected = selection?.contains(item.uid) == true,
+                            multiSelect = multiSelect,
+                            actions = actions,
+                            dragHandle = if (canReorder) {
+                                {
+                                    DragHandle(
+                                        onDragStarted = { dragOrder.start(item) },
+                                        onDragStopped = {
+                                            dragOrder.stop(item) { moved, _, _, order ->
+                                                viewModel.move(moved.uid, order.map { it.uid })
+                                            }
+                                        },
+                                    )
+                                }
+                            } else {
+                                null
+                            },
+                            onClick = {
+                                if (multiSelect) viewModel.toggleSelected(item.uid)
+                                else viewModel.playItem(item.uid)
+                            },
+                            onLongPress = { viewModel.startMultiSelect(item.uid) },
+                            onSwipedAway = { viewModel.remove(item.uid) },
+                        )
+                    }
+                }
             }
         }
     }
@@ -244,6 +273,7 @@ private fun QueueRow(
     selected: Boolean,
     multiSelect: Boolean,
     actions: LibraryActionsViewModel,
+    dragHandle: (@Composable () -> Unit)?,
     onClick: () -> Unit,
     onLongPress: () -> Unit,
     onSwipedAway: () -> Unit,
@@ -285,6 +315,7 @@ private fun QueueRow(
             if (multiSelect) {
                 Checkbox(checked = selected, onCheckedChange = { onClick() })
             }
+            dragHandle?.invoke()
             if (isCurrent) {
                 // Animated bars instead of album art for the playing row (spec).
                 NowPlayingBars(animating = isPlaying, modifier = Modifier.size(48.dp))

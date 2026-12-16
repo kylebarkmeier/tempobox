@@ -75,6 +75,19 @@ class QueueViewModelTest {
     }
 
     @Test
+    fun `a drop hands the dragged uid and the displayed order to the player`() {
+        viewModel.move(2, listOf(2L, 1L, 3L))
+        verify { player.moveQueueItem(2L, listOf(2L, 1L, 3L)) }
+    }
+
+    @Test
+    fun `a drop under an active search is ignored`() {
+        viewModel.setSearchQuery("t2")
+        viewModel.move(2, listOf(2L))
+        verify(exactly = 0) { player.moveQueueItem(any(), any()) }
+    }
+
+    @Test
     fun `removeSelected delegates to the player and clears the selection`() {
         viewModel.startMultiSelect(3)
         viewModel.toggleSelected(4)

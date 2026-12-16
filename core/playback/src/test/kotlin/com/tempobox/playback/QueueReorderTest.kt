@@ -119,6 +119,60 @@ class QueueReorderTest {
         }
     }
 
+    // ------------------------------------------------------------------ singleMove
+
+    private fun applyMove(current: List<Long>, move: QueueReorder.Move?): List<Long> {
+        if (move == null) return current
+        val list = current.toMutableList()
+        list.add(move.to, list.removeAt(move.from))
+        return list
+    }
+
+    @Test
+    fun `singleMove reproduces a drag down and a drag up`() {
+        val current = listOf(1L, 2L, 3L, 4L, 5L)
+        val down = listOf(2L, 3L, 4L, 1L, 5L)
+        assertThat(QueueReorder.singleMove(current, 1L, down)).isEqualTo(QueueReorder.Move(0, 3))
+        assertThat(applyMove(current, QueueReorder.singleMove(current, 1L, down))).isEqualTo(down)
+
+        val up = listOf(1L, 5L, 2L, 3L, 4L)
+        assertThat(applyMove(current, QueueReorder.singleMove(current, 5L, up))).isEqualTo(up)
+    }
+
+    @Test
+    fun `singleMove to the front and to the end`() {
+        val current = listOf(1L, 2L, 3L)
+        assertThat(QueueReorder.singleMove(current, 3L, listOf(3L, 1L, 2L))).isEqualTo(QueueReorder.Move(2, 0))
+        assertThat(QueueReorder.singleMove(current, 1L, listOf(2L, 3L, 1L))).isEqualTo(QueueReorder.Move(0, 2))
+    }
+
+    @Test
+    fun `singleMove is null when nothing moved or the entry is gone`() {
+        val current = listOf(1L, 2L, 3L)
+        assertThat(QueueReorder.singleMove(current, 2L, current)).isNull()
+        assertThat(QueueReorder.singleMove(current, 9L, listOf(9L, 1L, 2L, 3L))).isNull()
+        assertThat(QueueReorder.singleMove(emptyList(), 1L, listOf(1L))).isNull()
+    }
+
+    @Test
+    fun `singleMove lands after the same neighbour when the queue changed meanwhile`() {
+        // The user dragged 4 to sit after 1, while another controller removed
+        // 2 and appended 6.
+        val displayed = listOf(1L, 4L, 2L, 3L, 5L)
+        val current = listOf(1L, 3L, 4L, 5L, 6L)
+        assertThat(applyMove(current, QueueReorder.singleMove(current, 4L, displayed)))
+            .containsExactly(1L, 4L, 3L, 5L, 6L).inOrder()
+    }
+
+    @Test
+    fun `singleMove skips a predecessor that is no longer queued`() {
+        // Dragged 5 to sit after 2, but 2 was removed: it goes after 1.
+        val displayed = listOf(1L, 2L, 5L, 3L, 4L)
+        val current = listOf(1L, 3L, 4L, 5L)
+        assertThat(applyMove(current, QueueReorder.singleMove(current, 5L, displayed)))
+            .containsExactly(1L, 5L, 3L, 4L).inOrder()
+    }
+
     // ------------------------------------------------------------------ descendingRanges
 
     @Test

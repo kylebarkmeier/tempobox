@@ -100,6 +100,19 @@ controller (Bluetooth AVRCP included), so one-op-per-track mutations are
 quadratic parcel traffic that can OOM the Bluetooth stack and ANR the app
 inside `MediaSession.setQueue`.
 
+**Drag to reorder commits once, on drop.** The queue and static playlists
+show a grip on each row (`DragReorder.kt` in `app`, on the Reorderable
+library). While a row is dragged the list order is local UI state; nothing is
+written until the finger lifts. The queue then makes one
+`moveMediaItem(from, to)` (`QueueReorder.singleMove` places the entry after
+the neighbour it was dropped under, by uid, so a queue that changed meanwhile
+still gets the right drop); a playlist rewrites its entry table and `.m3u8`
+once through `PlaylistRepository.replacePlaylistTracks`. A queue drag with
+shuffle off becomes the order shuffle-off restores; with shuffle on the
+remembered pre-shuffle order is kept. Handles show only when the displayed
+order is the real one: no queue search or multi-select, and for playlists a
+static playlist in playlist order, ascending, with no search.
+
 **One action layer for the whole UI.** `LibraryActionsViewModel` +
 `LibraryItem` implement play/shuffle/queue/playlist/tag-edit/rate/remove/
 delete once. Every list row, 3-dot menu, swipe gesture, corner button, the

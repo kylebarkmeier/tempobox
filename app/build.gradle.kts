@@ -85,6 +85,9 @@ dependencies {
     // Images
     implementation(libs.coil.compose)
 
+    // Drag to reorder in the queue and playlist lists
+    implementation(libs.reorderable)
+
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
 
