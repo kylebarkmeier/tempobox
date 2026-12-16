@@ -146,7 +146,7 @@ Bluetooth behavior. No cloud account, no ads, no telemetry.
 - **Android Studio** / **IntelliJ IDEA** recent enough for AGP 9.4,
   or VS Code (see below)
 - **JDK 17+** (the Gradle toolchain targets 17)
-- **Android SDK** with platform 37 (`compileSdk 37`); minimum device API is 26
+- **Android SDK** with platform 37.1 (`compileSdk 37.1`); minimum device API is 26
   (Android 8.0)
 - First build needs network access for Gradle/Maven dependencies
 

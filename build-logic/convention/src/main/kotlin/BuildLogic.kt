@@ -31,7 +31,11 @@ internal fun Project.configureAndroidCommon(extension: CommonExtension) {
     // properties (the typed `defaultConfig { }`-style members moved to the
     // Application/Library subinterfaces), so configure via property access.
     extension.apply {
-        compileSdk = libs.versionInt("compileSdk")
+        compileSdk {
+            version = release(libs.versionInt("compileSdk")) {
+                minorApiLevel = libs.versionInt("compileSdkMinor")
+            }
+        }
 
         defaultConfig.apply {
             minSdk = libs.versionInt("minSdk")
