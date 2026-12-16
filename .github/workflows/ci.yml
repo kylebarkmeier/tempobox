@@ -127,8 +127,10 @@ jobs:
           profile: pixel_6
           disable-animations: true
           # -no-metrics answers the emulator's metrics prompt, which it prints
-          # as a warning banner and plans to make blocking.
-          emulator-options: -no-snapshot -no-window -gpu swangle_indirect -noaudio -no-boot-anim -no-metrics
+          # as a warning banner and plans to make blocking. -gpu swangle_indirect
+          # halves the swiftshader color-buffer ERROR lines but doubled the
+          # test run time when tried, so the GPU mode stays swiftshader.
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-metrics
           script: ./gradlew :app:connectedDebugAndroidTest --stacktrace
 
       # Gradle logs nothing per test for connected tests, and the emulator
