@@ -163,6 +163,30 @@ the UI can point users at the All-files-access grant. Embedded artwork goes
 through the same door: `LibraryRepository.editArtwork` writes via `TagWriter`
 and bumps each row's mtime so the path+mtime artwork cache key misses.
 
+**Artwork cache keys never touch the disk.** Coil computes a request's cache
+key on the main thread for every image, memory-cache hits included. The key
+is the path plus the art's version, the mtime the library database stores
+for that file. `ArtworkVersions` (core:artwork) holds those versions in
+memory, fed by `LibraryRepository.observeArtworkVersions`, so a row's key is
+a map lookup and not a file stat. A file the library does not list yet falls
+back to its own mtime. Measured on the emulator while art loaded in the
+background, the old stat-based key took 0.16-0.23 ms at the median, about
+0.9 ms at p90 and up to 6.5 ms, and a collage needs four. The lookup takes
+about 0.01 ms.
+
+**Embedded art is read from the tag once per size class.** For list-row
+(up to 256 px) and card (up to 768 px) requests, `TrackArtworkFetcher` reads
+the tag once, stores a JPEG thumbnail in Coil's disk cache under path,
+version and size class, and serves later memory misses from it. Measured on
+the emulator with a 342 KB, 1400 px cover: a list-row miss went from a 9-14
+ms median (tag read and full decode, with outliers past 170 ms) to 2.5-2.9
+ms, and a card miss from 13-14 ms to 6.6-7.4 ms. The first load of each
+file and size class costs 15-29 ms because it also writes the thumbnail.
+Larger requests such as Now Playing read the original. Track rows keep their
+own file's art rather than sharing the album's, because compilations can
+carry a different cover per track. Album rows and collages already share
+one file per album.
+
 ## Playback pipeline details
 
 - `PlaybackService` (MediaLibraryService) owns the ExoPlayer. Lockscreen,
