@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
 #
 # CodeRabbit reviews a pull request only when asked: comment
-# "@coderabbitai review" on it. The pr skill (.claude/skills/pr/SKILL.md)
-# says when a change is large enough to ask. With automatic reviews off,
+# "@coderabbitai review" on it. CONTRIBUTING.md ("CodeRabbit reviews") says
+# when a change is large or risky enough to ask. With automatic reviews off,
 # pushes do not trigger a re-review either; ask again after fixing findings.
 reviews:
   auto_review:
