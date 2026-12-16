@@ -1,5 +1,6 @@
 package com.tempobox.ui.settings
 
+import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -160,9 +161,11 @@ fun BluetoothSection(viewModel: SettingsViewModel) {
                 "Needs the Nearby devices (Bluetooth) permission — tap to grant"
             },
             onGateClick = {
-                bluetoothPermissionRequest.launch(
-                    arrayOf(android.Manifest.permission.BLUETOOTH_CONNECT),
-                )
+                // Only reachable on API 31+: below that the permission doesn't
+                // exist, so it counts as granted and the row has no gate.
+                @SuppressLint("InlinedApi")
+                val permission = android.Manifest.permission.BLUETOOTH_CONNECT
+                bluetoothPermissionRequest.launch(arrayOf(permission))
             },
             onToggle = { on -> viewModel.updateBluetooth { it.copy(startOnConnect = on) } },
         )

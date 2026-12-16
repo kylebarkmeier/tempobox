@@ -66,6 +66,10 @@ internal fun Project.configureAndroidCommon(extension: CommonExtension) {
     // without tests yet (e.g. :core:artwork) would fail the build. Opt out.
     tasks.withType(org.gradle.api.tasks.testing.Test::class.java).configureEach {
         failOnNoDiscoveredTests.set(false)
+        // MockK's agent appends to the boot class path, which makes the JVM
+        // print a class-data-sharing warning in every test worker. Sharing
+        // only speeds up JVM startup, so turn it off rather than log noise.
+        jvmArgs("-Xshare:off")
     }
 
     // AGP 9 built-in Kotlin registers the `kotlin` extension itself.

@@ -1,5 +1,6 @@
 package com.tempobox.voice
 
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
@@ -20,6 +21,8 @@ class VoiceTileService : TileService() {
         }
     }
 
+    // Lint flags the Intent overload, which the pre-34 branch needs.
+    @SuppressLint("StartActivityAndCollapseDeprecated")
     override fun onClick() {
         val intent = Intent(this, VoiceCommandActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

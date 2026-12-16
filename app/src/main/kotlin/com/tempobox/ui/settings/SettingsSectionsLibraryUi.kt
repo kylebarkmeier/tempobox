@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -51,7 +52,7 @@ fun LibrarySection(viewModel: SettingsViewModel) {
     val scope = rememberCoroutineScope()
 
     var addingManually by rememberSaveable { mutableStateOf(false) }
-    var resetStep by rememberSaveable { mutableStateOf(0) } // 0 = idle, 1 & 2 = confirmations
+    var resetStep by rememberSaveable { mutableIntStateOf(0) } // 0 = idle, 1 & 2 = confirmations
 
     // System folder picker; the tree URI is converted to a filesystem path.
     // An unconvertible URI (exotic provider) used to fail into thin air.
@@ -341,7 +342,7 @@ private fun AddDrawerItemDialog(
     onDismiss: () -> Unit,
 ) {
     var tab by rememberSaveable { mutableStateOf(LibraryTab.GENRES) }
-    var step by rememberSaveable { mutableStateOf(0) }
+    var step by rememberSaveable { mutableIntStateOf(0) }
 
     if (step == 0) {
         androidx.compose.material3.AlertDialog(

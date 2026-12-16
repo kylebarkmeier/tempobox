@@ -25,6 +25,15 @@ android {
         abortOnError = false
     }
 
+    packaging.jniLibs {
+        // These AndroidX libraries ship already stripped. Without an NDK, AGP
+        // can't strip them again and warns on every build, so don't try.
+        keepDebugSymbols += setOf(
+            "**/libandroidx.graphics.path.so",
+            "**/libdatastore_shared_counter.so",
+        )
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
