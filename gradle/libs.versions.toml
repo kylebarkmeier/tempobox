@@ -5,10 +5,10 @@
 [versions]
 # --- Build tooling ---
 agp = "9.4.1"                     # Android Gradle Plugin (needs Gradle >= 9.6.0)
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 # KSP 2.3.x is versioned independently of Kotlin (no version-prefix matching anymore);
 # 2.3.1+ is required for AGP 9 built-in Kotlin, with AGP-9 fixes landing through 2.3.10.
-ksp = "2.3.12"                     # Kotlin Symbol Processing
+ksp = "2.3.15"                     # Kotlin Symbol Processing
 
 # --- Android SDK levels ---
 compileSdk = "37"                  # core 1.19 / Compose 1.12 / navigation 2.10 require 37
@@ -25,7 +25,7 @@ composeBom = "2026.09.00"
 room = "2.8.5"
 datastore = "1.1.1"
 # Hilt < 2.59 fails under AGP 9 ("Android BaseExtension not found").
-hilt = "2.60.1"
+hilt = "2.61"
 hiltNavigationCompose = "1.4.0"
 media3 = "1.11.1"
 glance = "1.1.1"
@@ -37,7 +37,7 @@ palette = "1.0.0"
 
 # --- Kotlin ecosystem ---
 coroutines = "1.11.0"
-kotlinxSerialization = "1.11.0"
+kotlinxSerialization = "1.13.0"
 
 # --- IO / networking / media ---
 okhttp = "5.5.0"
@@ -100,6 +100,9 @@ androidx-datastore-preferences = { group = "androidx.datastore", name = "datasto
 hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
 hilt-compiler = { group = "com.google.dagger", name = "hilt-android-compiler", version.ref = "hilt" }
 hilt-android-testing = { group = "com.google.dagger", name = "hilt-android-testing", version.ref = "hilt" }
+# Hilt ships kotlin-metadata-jvm 2.3.x, which rejects Kotlin 2.5 class metadata. A matching
+# version on the KSP classpath wins resolution; drop this once Hilt depends on >= the Kotlin version.
+kotlin-metadata-jvm = { group = "org.jetbrains.kotlin", name = "kotlin-metadata-jvm", version.ref = "kotlin" }
 androidx-hilt-navigation-compose = { group = "androidx.hilt", name = "hilt-navigation-compose", version.ref = "hiltNavigationCompose" }
 androidx-hilt-work = { group = "androidx.hilt", name = "hilt-work", version.ref = "hiltWork" }
 androidx-hilt-compiler = { group = "androidx.hilt", name = "hilt-compiler", version.ref = "hiltWork" }
