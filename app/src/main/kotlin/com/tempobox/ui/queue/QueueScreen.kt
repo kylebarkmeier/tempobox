@@ -203,9 +203,9 @@ fun QueuePanel(onBack: (() -> Unit)? = null, hostActionDialogs: Boolean = true) 
         // hides the neighbours a drop is placed against, and multi-select
         // owns the rows' gestures.
         val canReorder = !multiSelect && searchQuery.isBlank()
-        val (dragOrder, reorderState) = rememberDragOrder(visibleQueue, listState) { it.uid }
+        val (shownQueue, dragOrder, reorderState) = rememberDragOrder(visibleQueue, listState) { it.uid }
         FastScrollLazyColumn(Modifier.fillMaxSize(), state = listState) {
-            itemsIndexed(dragOrder.items, key = { _, item -> item.uid }) { _, item ->
+            itemsIndexed(shownQueue, key = { _, item -> item.uid }) { _, item ->
                 ReorderableItem(reorderState, key = item.uid, enabled = canReorder) { isDragging ->
                     // Opaque and lifted while dragged, so the rows it passes stay hidden.
                     Surface(shadowElevation = if (isDragging) 6.dp else 0.dp) {

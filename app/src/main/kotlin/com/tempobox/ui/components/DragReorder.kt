@@ -30,7 +30,13 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
  */
 @Stable
 class DragOrder<T> internal constructor(private val key: (T) -> Any) {
-    /** The latest list from the ViewModel; plain field, set on every composition. */
+    /**
+     * The latest list from the ViewModel, for the drag callbacks, which run
+     * outside composition. A plain field set on every composition: the list
+     * composables read [itemsFor] instead, so that a new upstream list reaches
+     * them as a new value (a remembered LazyColumn content lambda would not
+     * see a change to this field).
+     */
     internal var upstream: List<T> = emptyList()
 
     /** A dragged order and the upstream list it was built from. */
@@ -40,9 +46,12 @@ class DragOrder<T> internal constructor(private val key: (T) -> Any) {
     private var dragging by mutableStateOf(false)
     private var startIndex = -1
 
-    /** What the list shows: the dragged order while it is current, else upstream. */
-    val items: List<T>
-        get() = pending?.takeIf { dragging || it.basis == upstream }?.order ?: upstream
+    /** What a list fed [upstream] shows: the dragged order while it is current, else [upstream]. */
+    fun itemsFor(upstream: List<T>): List<T> =
+        pending?.takeIf { dragging || it.basis == upstream }?.order ?: upstream
+
+    /** [itemsFor] the latest upstream list. */
+    val items: List<T> get() = itemsFor(upstream)
 
     internal fun move(fromKey: Any?, toKey: Any?) {
         val base = items
@@ -74,19 +83,31 @@ class DragOrder<T> internal constructor(private val key: (T) -> Any) {
     }
 }
 
+/**
+ * What a reorderable list composes from: [items] to show, the [order] the
+ * drag handles report to, and the library [state] that drives the drag.
+ */
+data class DragReorder<T>(
+    val items: List<T>,
+    val order: DragOrder<T>,
+    val state: ReorderableLazyListState,
+)
+
 /** A [DragOrder] fed from [items], plus the library state that drives the drag. */
 @Composable
 fun <T> rememberDragOrder(
     items: List<T>,
     listState: LazyListState,
     key: (T) -> Any,
-): Pair<DragOrder<T>, ReorderableLazyListState> {
+): DragReorder<T> {
     val order = remember { DragOrder(key) }
     order.upstream = items
     val reorderState = rememberReorderableLazyListState(listState) { from, to ->
         order.move(from.key, to.key)
     }
-    return order to reorderState
+    // Read here, in composition, so a new upstream list or a drag step
+    // recomposes the caller and hands the LazyColumn a new list.
+    return DragReorder(order.itemsFor(items), order, reorderState)
 }
 
 /** The grip a row is dragged by; long-press on the row stays free for multi-select. */

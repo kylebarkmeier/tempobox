@@ -361,9 +361,9 @@ fun PlaylistDetailScreen(
             )
         }
         val listState = rememberLazyListState()
-        val (dragOrder, reorderState) = rememberDragOrder(rows, listState) { it.key }
+        val (shownRows, dragOrder, reorderState) = rememberDragOrder(rows, listState) { it.key }
         FastScrollLazyColumn(Modifier.fillMaxSize(), state = listState) {
-            itemsIndexed(dragOrder.items, key = { _, row -> row.key }) { index, row ->
+            itemsIndexed(shownRows, key = { _, row -> row.key }) { index, row ->
                 ReorderableItem(reorderState, key = row.key, enabled = canReorder) { isDragging ->
                     // Opaque and lifted while dragged, so the rows it passes stay hidden.
                     Surface(shadowElevation = if (isDragging) 6.dp else 0.dp) {
