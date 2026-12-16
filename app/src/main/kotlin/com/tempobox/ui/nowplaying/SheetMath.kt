@@ -94,3 +94,45 @@ object SheetMath {
     /** Tolerance for treating a layer as resting exactly on an anchor. */
     const val OFFSET_EPSILON_PX = 0.5f
 }
+
+/**
+ * Decides, once per touch gesture in the queue list, whether that gesture may
+ * pull the queue layer down. The list's answer to the gesture's first drag
+ * event decides it: if the list scrolled, the gesture belongs to the list and
+ * stops at its top, however far the finger keeps going; if the list could
+ * not scroll (already at the top) the gesture belongs to the drawer, and
+ * whatever the list leaves over moves the queue layer. So a swipe down from
+ * mid-list only scrolls to the top, and a new swipe from the top closes the
+ * queue. Fling leftovers never move the layer (see
+ * NowPlayingSheetState.queueNestedScrollConnection).
+ */
+class QueueSwipeGate {
+
+    private enum class Phase { IDLE, DECIDING, DRAWER, LIST }
+
+    private var phase = Phase.IDLE
+
+    /** A finger drag event (not a fling) arrived; starts a gesture when none is running. */
+    fun onDragEvent() {
+        if (phase == Phase.IDLE) phase = Phase.DECIDING
+    }
+
+    /**
+     * After the list took its share of a finger drag event. True when the
+     * gesture owns the drawer, so the leftover may move the queue layer.
+     */
+    fun drawerOwnsGesture(listConsumedY: Float): Boolean {
+        if (phase == Phase.DECIDING) phase = if (listConsumedY == 0f) Phase.DRAWER else Phase.LIST
+        return phase == Phase.DRAWER
+    }
+
+    /**
+     * The finger lifted. Returns whether the gesture owned the drawer, so its
+     * release velocity may settle the queue layer.
+     */
+    fun onRelease(): Boolean {
+        val owned = phase == Phase.DRAWER
+        phase = Phase.IDLE
+        return owned
+    }
+}

@@ -7,7 +7,11 @@ import androidx.compose.material.icons.filled.RepeatOn
 import androidx.compose.material.icons.filled.RepeatOneOn
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.ShuffleOn
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -30,6 +34,8 @@ import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -336,6 +342,69 @@ class NowPlayingFlowTest {
         composeRule.onNodeWithTag("nowPlayingQueue").performTouchInput { swipeDown() }
         composeRule.waitForTextGone("Queue (1)")
         composeRule.onNodeWithText("Echo Artist – Echo Song").assertIsDisplayed()
+    }
+
+    /** Starts a 40-entry queue and opens it in the Now Playing drawer. */
+    private fun openLongQueueInDrawer() {
+        startPlayback()
+        val echo = player.queue.value.single().track
+        runBlocking { player.addToQueue(List(39) { echo }) }
+        composeRule.waitUntil(TestLibrary.WAIT_TIMEOUT_MS) { player.queue.value.size == 40 }
+
+        composeRule.onNodeWithContentDescription("Open navigation").performClick()
+        composeRule.waitForText("Now Playing")
+        composeRule.onNodeWithText("Now Playing").performClick()
+        composeRule.onNodeWithContentDescription("Show queue").performClick()
+        composeRule.waitForText("Queue (40)")
+    }
+
+    /** The drawer's queue list scroll position in pixels (0 = at the top). */
+    private fun queueScrollPx(): Float =
+        composeRule.onNode(hasScrollAction() and hasAnyAncestor(hasTestTag("nowPlayingQueue")))
+            .fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+
+    private fun scrollQueueAwayFromTop() {
+        composeRule.onNodeWithTag("nowPlayingQueue").performTouchInput {
+            swipeUp(startY = height * 0.8f, endY = height * 0.45f, durationMillis = 400)
+        }
+        composeRule.waitForIdle()
+        assertTrue("the queue list should have scrolled", queueScrollPx() > 0f)
+    }
+
+    @Test
+    fun queueDrag_fromMidList_stopsAtTop_andANewSwipeCloses() {
+        openLongQueueInDrawer()
+        scrollQueueAwayFromTop()
+
+        // One long drag down: the list scrolls back to the top, and the rest
+        // of the drag must not carry the queue away.
+        composeRule.onNodeWithTag("nowPlayingQueue").performTouchInput {
+            swipeDown(startY = height * 0.3f, endY = height * 0.95f, durationMillis = 300)
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Queue (40)").assertIsDisplayed()
+        assertEquals(0f, queueScrollPx(), 0.5f)
+
+        // A new swipe from the top closes it.
+        composeRule.onNodeWithTag("nowPlayingQueue").performTouchInput {
+            swipeDown(startY = height * 0.3f, endY = height * 0.95f, durationMillis = 300)
+        }
+        composeRule.waitForTextGone("Queue (40)")
+        composeRule.onNodeWithText("Echo Artist – Echo Song").assertIsDisplayed()
+    }
+
+    @Test
+    fun queueFlick_fromMidList_endsAtTop_withTheQueueStillOpen() {
+        openLongQueueInDrawer()
+        scrollQueueAwayFromTop()
+
+        // A short fast flick: the fling reaches the top with speed to spare.
+        composeRule.onNodeWithTag("nowPlayingQueue").performTouchInput {
+            swipeDown(startY = height * 0.4f, endY = height * 0.6f, durationMillis = 50)
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Queue (40)").assertIsDisplayed()
+        assertEquals(0f, queueScrollPx(), 0.5f)
     }
 
     @Test

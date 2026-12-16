@@ -30,7 +30,9 @@ Bluetooth behavior. No cloud account, no ads, no telemetry.
   included)
 - Swipe-driven Now Playing: drag the mini player up into the full view and
   back down to the pill, and swipe up from Now Playing to reveal the queue
-  over it (swipe down to send it back); the top bar has the same 3-dot menu
+  over it (swipe down to send it back: a swipe down in a scrolled queue first
+  scrolls it to the top, and a new swipe from the top closes it); the top
+  bar has the same 3-dot menu
   as everywhere else, acting on the playing track
 
 **Library**
