@@ -42,7 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.tempobox.common.TimeFormat
 import com.tempobox.model.NetworkDevice
 import com.tempobox.remoteplay.DidlLite
@@ -193,10 +193,9 @@ private fun ServerList(
     LazyColumn(Modifier.fillMaxSize()) {
         items(servers, key = { it.id }) { server ->
             ListItem(
-                headlineContent = { Text(server.name) },
                 leadingContent = { Icon(Icons.Filled.Dns, contentDescription = null) },
                 modifier = Modifier.clickable { onOpen(server) },
-            )
+            ) { Text(server.name) }
         }
     }
 }
@@ -213,13 +212,11 @@ private fun EntryList(
         items(entries) { entry ->
             when (entry) {
                 is DidlLite.Entry.Folder -> ListItem(
-                    headlineContent = { Text(entry.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     supportingContent = entry.childCount?.let { { Text("$it items") } },
                     leadingContent = { Icon(Icons.Filled.Folder, contentDescription = null) },
                     modifier = Modifier.clickable { onOpenFolder(entry) },
-                )
+                ) { Text(entry.title, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 is DidlLite.Entry.Audio -> ListItem(
-                    headlineContent = { Text(entry.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     supportingContent = {
                         val artist = entry.artist.ifBlank { null }
                         val duration = entry.durationMs.takeIf { it > 0 }
@@ -236,7 +233,7 @@ private fun EntryList(
                         }
                     },
                     modifier = Modifier.clickable { onPlay(entry) },
-                )
+                ) { Text(entry.title, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
         }
     }

@@ -40,6 +40,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -63,7 +64,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.tempobox.common.TimeFormat
 import com.tempobox.model.AudioOutputDevice
 import com.tempobox.model.Corner
@@ -398,9 +399,15 @@ private fun AudioOutputDialog(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 8.dp),
                     )
+                    val shownVolume = dragVolume ?: (rendererVolume / 100f)
+                    val volumeState = remember { SliderState(shownVolume) }
+                    volumeState.value = shownVolume
                     Slider(
-                        value = dragVolume ?: (rendererVolume / 100f),
-                        onValueChange = { dragVolume = it },
+                        state = volumeState,
+                        onValueChange = {
+                            dragVolume = it
+                            volumeState.value = it
+                        },
                         onValueChangeFinished = {
                             dragVolume?.let { onSetRendererVolume((it * 100).toInt()) }
                             dragVolume = null
@@ -535,10 +542,20 @@ private fun SeekBar(
     val shownFraction = dragFraction ?: playedFraction
     val shownPositionMs = (shownFraction * durationMs).toLong()
 
+    // With onValueChange set, the slider does not move its own value: the
+    // thumb shows whatever is written here (the drag, else the played part).
+    // Written during composition, before the slider reads it, as Material's
+    // own value-based overload does.
+    val sliderState = remember { SliderState(shownFraction) }
+    sliderState.value = shownFraction
+
     Column(Modifier.fillMaxWidth()) {
         Slider(
-            value = shownFraction,
-            onValueChange = { dragFraction = it },
+            state = sliderState,
+            onValueChange = {
+                dragFraction = it
+                sliderState.value = it
+            },
             onValueChangeFinished = {
                 dragFraction?.let { onSeek((it * durationMs).toLong()) }
                 dragFraction = null

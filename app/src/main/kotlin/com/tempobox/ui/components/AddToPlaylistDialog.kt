@@ -56,12 +56,11 @@ fun AddToPlaylistDialog(
         text = {
             Column {
                 ListItem(
-                    headlineContent = { Text("New playlist…") },
                     leadingContent = { Icon(Icons.Filled.Add, contentDescription = null) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { creating = true },
-                )
+                ) { Text("New playlist…") }
                 if (staticPlaylists.isEmpty()) {
                     Text(
                         "No playlists yet.",
@@ -72,7 +71,6 @@ fun AddToPlaylistDialog(
                     LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
                         items(staticPlaylists, key = { it.id }) { playlist ->
                             ListItem(
-                                headlineContent = { Text(playlist.name) },
                                 supportingContent = { Text("${playlist.trackCount} tracks") },
                                 leadingContent = {
                                     Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = null)
@@ -80,7 +78,7 @@ fun AddToPlaylistDialog(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { onPick(playlist) },
-                            )
+                            ) { Text(playlist.name) }
                         }
                     }
                 }

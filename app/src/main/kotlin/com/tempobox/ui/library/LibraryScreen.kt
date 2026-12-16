@@ -30,7 +30,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,7 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.tempobox.common.TimeFormat
 import com.tempobox.model.LibraryTab
 import com.tempobox.model.SwipeAction
@@ -152,7 +152,7 @@ fun LibraryScreen(
             },
         )
 
-        ScrollableTabRow(selectedTabIndex = LibraryTab.entries.indexOf(selectedTab)) {
+        SecondaryScrollableTabRow(selectedTabIndex = LibraryTab.entries.indexOf(selectedTab)) {
             LibraryTab.entries.forEach { tab ->
                 Tab(
                     selected = tab == selectedTab,

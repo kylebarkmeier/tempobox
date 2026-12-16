@@ -25,7 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 
 /** Settings home: one row per section. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -65,11 +65,10 @@ private fun SectionRow(
     onOpenSection: (String) -> Unit,
 ) {
     ListItem(
-        headlineContent = { Text(title) },
         supportingContent = { Text(subtitle) },
         leadingContent = { Icon(icon, contentDescription = null) },
         modifier = Modifier.clickable { onOpenSection(key) },
-    )
+    ) { Text(title) }
 }
 
 /** Per-section screen; dispatches on the route's `section` argument. */

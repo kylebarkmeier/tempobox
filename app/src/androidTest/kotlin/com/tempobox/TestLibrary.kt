@@ -39,7 +39,12 @@ object TestLibrary {
         val pfd = instrumentation.uiAutomation
             .executeShellCommand("appops set --uid $pkg MANAGE_EXTERNAL_STORAGE allow")
         // Drain the stream: the command only reliably completes once read.
-        ParcelFileDescriptor.AutoCloseInputStream(pfd).use { it.readBytes() }
+        ParcelFileDescriptor.AutoCloseInputStream(pfd).use { stream ->
+            val buffer = ByteArray(4096)
+            while (stream.read(buffer) != -1) {
+                // discard
+            }
+        }
     }
 
     /** Builds a library track row; [path] must be unique per track. */

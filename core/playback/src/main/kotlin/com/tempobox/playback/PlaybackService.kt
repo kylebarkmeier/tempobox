@@ -13,6 +13,7 @@ import android.util.Log
 import android.view.KeyEvent
 import androidx.annotation.OptIn
 import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -258,10 +259,18 @@ class PlaybackService : MediaLibraryService() {
             session: MediaSession,
             controller: MediaSession.ControllerInfo,
         ): MediaSession.ConnectionResult {
+            // The (session, controller) builder gives untrusted controllers
+            // read-only commands (no play or pause). Third-party remotes,
+            // watches and car apps are often untrusted, so every controller
+            // keeps full playback control as before.
+            val accepted = MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
+                .setAvailablePlayerCommands(MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS)
             if (controller.packageName != packageName) {
-                return MediaSession.ConnectionResult.AcceptedResultBuilder(session).build()
+                return accepted
+                    .setAvailableSessionCommands(MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS)
+                    .build()
             }
-            return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+            return accepted
                 .setAvailableSessionCommands(
                     MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS
                         .buildUpon()
@@ -385,6 +394,7 @@ class PlaybackService : MediaLibraryService() {
         override fun onPlaybackResumption(
             mediaSession: MediaSession,
             controller: MediaSession.ControllerInfo,
+            isForPlayback: Boolean,
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> =
             scope.loggedFuture(TAG, "onPlaybackResumption") {
                 resumptionQueue() ?: throw UnsupportedOperationException("nothing to resume")
@@ -475,7 +485,8 @@ class PlaybackService : MediaLibraryService() {
             controllerInfo: MediaSession.ControllerInfo,
             intent: Intent,
         ): Boolean {
-            val keyEvent: KeyEvent = intent.getParcelableExtra(Intent.EXTRA_KEY_EVENT) ?: return false
+            val keyEvent = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_KEY_EVENT, KeyEvent::class.java)
+                ?: return false
             if (keyEvent.action != KeyEvent.ACTION_DOWN) return false
 
             val button = when (keyEvent.keyCode) {

@@ -329,7 +329,10 @@ one file per album.
   deliberate play during a Meet/Discord call sticks.
 - The Now Playing output picker routes audio with
   `ExoPlayer.setPreferredAudioDevice`, reached through a custom session
-  command that `onConnect` grants only to TempoBox's own package.
+  command that `onConnect` grants only to TempoBox's own package. Every
+  other controller gets Media3's full default player and session commands,
+  including ones Media3 does not trust: its untrusted defaults are read-only
+  (no play or pause), which would lock out third-party remotes and watches.
 - Play counting + scrobbling share one rule (`PlayedThreshold`): >30s track,
   half played or 4 minutes. `PlaybackStatsListener` reports per-item play time
   when a playback session ends.
