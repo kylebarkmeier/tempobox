@@ -121,9 +121,19 @@ dispatches through it, so behavior (and its tests) can't diverge between
 views. The collection row/card button goes through
 `LibraryActionsViewModel.rowButton`, which plays or shuffles per the
 `UiSettings.rowButton` setting; the app root provides that choice as
-`LocalRowButton`, so rows read it without each subscribing to settings. The queue panel (screen and Now Playing drawer alike) opens scrolled to
-the playing row, found by uid so a search filter or a shuffle-off reorder
-cannot lose it.
+`LocalRowButton`, so rows read it without each subscribing to settings. The
+queue panel (screen and Now Playing drawer alike) opens scrolled to the
+playing row, found by uid so a search filter or a shuffle-off reorder cannot
+lose it.
+
+**The queue drawer closes only on a swipe that starts at the list top.** In
+Now Playing the queue list hands its leftover scroll to the drawer through
+`NowPlayingSheetState.queueNestedScrollConnection`. `QueueSwipeGate`
+(SheetMath.kt) decides once per touch gesture who owns it: if the list
+scrolled on the gesture's first drag event, the gesture stays with the list
+and stops at the top; if the list was already at the top, the leftover pulls
+the drawer down. Fling leftovers never move the drawer, so a fast swipe from
+mid-list lands at the top with the queue still open.
 
 **Settings are one typed snapshot.** Preferences DataStore stores each
 settings *group* as JSON under one key; decoding is defensive (corrupt value →

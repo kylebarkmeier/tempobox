@@ -217,13 +217,20 @@ class NowPlayingSheetState(
         }
     }
 
+    /** Which gesture in the queue list may pull the queue layer down. */
+    private val queueSwipeGate = QueueSwipeGate()
+
     /**
      * Lets the queue's LazyColumn hand leftover scroll to the queue layer:
      * dragging past the top pulls the queue down; dragging up re-reveals a
-     * partially dismissed queue before the list scrolls.
+     * partially dismissed queue before the list scrolls. Only a gesture that
+     * starts with the list already at the top moves the layer
+     * ([QueueSwipeGate]); a swipe or fling that scrolls the list stops at the
+     * top, and closing the queue takes a new swipe from there.
      */
     val queueNestedScrollConnection = object : NestedScrollConnection {
         override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+            if (source == NestedScrollSource.UserInput) queueSwipeGate.onDragEvent()
             val delta = available.y
             if (delta < 0f && queueOffsetPx.value > 0f) {
                 return Offset(0f, dragQueueBy(delta))
@@ -236,27 +243,35 @@ class NowPlayingSheetState(
             available: Offset,
             source: NestedScrollSource,
         ): Offset {
-            val delta = available.y
-            if (delta > 0f) {
-                return Offset(0f, dragQueueBy(delta))
+            // A fling's leftover stays with the list: it ends at the top.
+            if (source != NestedScrollSource.UserInput) return Offset.Zero
+            val drawerOwns = queueSwipeGate.drawerOwnsGesture(consumed.y)
+            if (drawerOwns && available.y > 0f) {
+                return Offset(0f, dragQueueBy(available.y))
             }
             return Offset.Zero
         }
 
         override suspend fun onPreFling(available: Velocity): Velocity {
+            val drawerOwned = queueSwipeGate.onRelease()
             // Mid-drag between anchors: settle instead of letting the list fling.
-            if (queueOffsetPx.value > 0f && queueOffsetPx.value < queueHiddenOffsetPx) {
-                settleQueue(available.y)
+            if (queueBetweenAnchors()) {
+                settleQueue(if (drawerOwned) available.y else 0f)
                 return available
             }
             return Velocity.Zero
         }
 
         override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-            settleQueue(available.y)
+            // Flings never move the layer, so this only catches a layer left
+            // off its anchors; it settles by position, not by the fling.
+            if (queueBetweenAnchors()) settleQueue(0f)
             return Velocity.Zero
         }
     }
+
+    private fun queueBetweenAnchors(): Boolean =
+        queueOffsetPx.value > 0f && queueOffsetPx.value < queueHiddenOffsetPx
 
     private fun dragQueueBy(delta: Float): Float {
         val old = queueOffsetPx.value
