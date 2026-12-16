@@ -447,11 +447,20 @@ class PlayerConnection internal constructor(
         originalOrderUids = originalOrderUids.filterNot { it in uidSet }
     }
 
-    fun moveQueueItem(fromIndex: Int, toIndex: Int) = withController { c ->
-        if (fromIndex in 0 until c.mediaItemCount && toIndex in 0 until c.mediaItemCount) {
-            c.moveMediaItem(fromIndex, toIndex)
-            originalOrderUids = currentUids(c)
-        }
+    /**
+     * Commits a drag-and-drop in the queue view: moves the entry [uid] so it
+     * follows the same neighbour it has in [displayedOrder], in one timeline
+     * operation (see [QueueReorder.singleMove]).
+     *
+     * With shuffle off the new order becomes the order to restore. With
+     * shuffle on the remembered pre-shuffle order stays as it was, so
+     * turning shuffle off still returns to the order the queue had before it
+     * was shuffled.
+     */
+    fun moveQueueItem(uid: Long, displayedOrder: List<Long>) = withController { c ->
+        val move = QueueReorder.singleMove(currentUids(c), uid, displayedOrder) ?: return@withController
+        c.moveMediaItem(move.from, move.to)
+        if (_shuffleMode.value == ShuffleMode.OFF) originalOrderUids = currentUids(c)
     }
 
     /** Clears everything and stops playback (queue view's Clear button). */

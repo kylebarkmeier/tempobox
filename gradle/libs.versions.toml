@@ -43,6 +43,7 @@ kotlinxSerialization = "1.11.0"
 okhttp = "5.5.0"
 coil = "2.7.0"
 jaudiotagger = "3.0.1"             # ID3/Vorbis/MP4 tag read & write
+reorderable = "3.1.0"              # drag-to-reorder for Compose lazy lists (queue, playlists)
 
 # --- Testing ---
 junit = "4.13.2"
@@ -133,6 +134,7 @@ okhttp-logging = { group = "com.squareup.okhttp3", name = "logging-interceptor",
 coil-compose = { group = "io.coil-kt", name = "coil-compose", version.ref = "coil" }
 coil = { group = "io.coil-kt", name = "coil", version.ref = "coil" }
 jaudiotagger = { group = "net.jthink", name = "jaudiotagger", version.ref = "jaudiotagger" }
+reorderable = { group = "sh.calvin.reorderable", name = "reorderable", version.ref = "reorderable" }
 
 # Testing
 junit = { group = "junit", name = "junit", version.ref = "junit" }

@@ -70,6 +70,31 @@ object QueueReorder {
     }
 
     /**
+     * Plans a drag-and-drop of one queue entry as a single
+     * `moveMediaItem(from, to)` (one timeline change, the cheapest a reorder
+     * can be).
+     *
+     * [displayedOrder] is the order the user left the list in. Only the
+     * dragged [uid]'s predecessor in it matters: the entry goes right after
+     * that uid in [current] (to the front when it has none). That keeps the
+     * drop correct when the queue changed between the drag start and the
+     * commit (another controller added or removed entries); uids that are no
+     * longer queued are skipped when looking for the predecessor.
+     *
+     * Returns null when [uid] is no longer queued or is already in place.
+     */
+    fun singleMove(current: List<Long>, uid: Long, displayedOrder: List<Long>): Move? {
+        val from = current.indexOf(uid)
+        if (from < 0) return null
+        val currentSet = current.toHashSet()
+        val shown = displayedOrder.filter { it in currentSet }
+        val predecessor = shown.getOrNull(shown.indexOf(uid) - 1)
+        val rest = current.filterIndexed { i, _ -> i != from }
+        val to = if (predecessor == null) 0 else rest.indexOf(predecessor) + 1
+        return Move(from, to).takeIf { from != to }
+    }
+
+    /**
      * Collapses removal [indices] into contiguous ranges, ordered back-to-front
      * so earlier removals never shift later ones. Turns a bulk queue removal
      * into one `removeMediaItems(first, last + 1)` per contiguous run instead

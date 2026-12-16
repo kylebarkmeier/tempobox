@@ -339,6 +339,58 @@ class PlayerConnectionTest {
     }
 
     @Test
+    fun `a dragged queue entry moves with one timeline operation`() {
+        mockTimeline((1L..5L).map { MediaItems.toMediaItem(track(it), uid = 10L + it) })
+
+        // Dragged the first entry (uid 11) down to sit after uid 14.
+        connection.moveQueueItem(11L, listOf(12L, 13L, 14L, 11L, 15L))
+        idleMain()
+
+        verify(exactly = 1) { controller.moveMediaItem(0, 3) }
+        verify(exactly = 0) { controller.removeMediaItems(any(), any()) }
+        verify(exactly = 0) { controller.addMediaItems(any()) }
+    }
+
+    @Test
+    fun `a drop back in place touches nothing`() {
+        mockTimeline((1L..3L).map { MediaItems.toMediaItem(track(it), uid = 10L + it) })
+
+        connection.moveQueueItem(12L, listOf(11L, 12L, 13L))
+        idleMain()
+
+        verify(exactly = 0) { controller.moveMediaItem(any(), any()) }
+    }
+
+    @Test
+    fun `a drag while shuffled keeps the un-shuffle order`() {
+        runBlocking { connection.playTracks(listOf(track(1), track(2), track(3))) }
+        idleMain()
+        val set = slot<List<MediaItem>>()
+        verify { controller.setMediaItems(capture(set), any(), any()) }
+        val uids = set.captured.map { it.mediaId.toLong() }
+        connection.setShuffleMode(ShuffleMode.ALL)
+        idleMain()
+
+        // Shuffled timeline [u3, u1, u2]; the user drags u2 to the front.
+        mockTimeline(listOf(set.captured[2], set.captured[0], set.captured[1]))
+        connection.moveQueueItem(uids[1], listOf(uids[1], uids[2], uids[0]))
+        idleMain()
+        verify { controller.moveMediaItem(2, 0) }
+
+        // The mock timeline does not apply moves; show the dragged order.
+        mockTimeline(listOf(set.captured[1], set.captured[2], set.captured[0]))
+        connection.setShuffleMode(ShuffleMode.OFF)
+        idleMain()
+
+        // Nothing is playing in the mock, so the whole queue is re-added in
+        // the order it had before the shuffle. Had the drag overwritten that
+        // order, shuffle off would have been a no-op.
+        val restored = slot<List<MediaItem>>()
+        verify { controller.addMediaItems(capture(restored)) }
+        assertThat(restored.captured.map { it.mediaId.toLong() }).isEqualTo(uids)
+    }
+
+    @Test
     fun `removing a queued track keeps the un-shuffle order`() {
         // playTracks remembers [u1, u2, u3] as the original order.
         runBlocking { connection.playTracks(listOf(track(1), track(2), track(3))) }

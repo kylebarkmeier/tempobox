@@ -3,6 +3,7 @@ package com.tempobox.ui.library
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.tempobox.common.moved
 import com.tempobox.library.LibraryRepository
 import com.tempobox.library.PlaylistRepository
 import com.tempobox.model.Album
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -213,6 +215,41 @@ class PlaylistDetailViewModel @Inject constructor(
         sort.sortTracks(stored).filterTracks(query)
     }.stateInList(viewModelScope)
 
+    /** [tracks] with a list key per row that stays unique when a track is in the playlist twice. */
+    val rows: StateFlow<List<PlaylistRow>> = tracks
+        .map(PlaylistRow::of)
+        .stateInList(viewModelScope)
+
+    /**
+     * True when the display is the stored order itself (static playlist,
+     * playlist-order sort ascending, no search), so a dragged row's position
+     * on screen is its stored position. Any other view hides the handles.
+     */
+    val canReorder: StateFlow<Boolean> = combine(
+        playlist,
+        sortState.sortFlow(LibrarySubview.PLAYLIST_TRACKS),
+        search.query,
+    ) { p, sort, query ->
+        p != null && !p.isSmart && !p.ruleBroken &&
+            sort.key == SortKey.PLAYLIST_ORDER && sort.ascending && query.isBlank()
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    /**
+     * Commits a drag: the entry at stored position [from] (track [trackId])
+     * now sits at [to]. Rewrites the entry table and the `.m3u8` file once.
+     * Skipped when the stored list changed under the drag so that [from] no
+     * longer holds [trackId]; the list then redraws from the stored order.
+     */
+    fun moveEntry(from: Int, to: Int, trackId: Long) {
+        val p = playlist.value ?: return
+        if (!canReorder.value) return
+        viewModelScope.launch {
+            val stored = storedTracks.value.map { it.id }
+            if (stored.getOrNull(from) != trackId || to !in stored.indices) return@launch
+            playlistRepository.replacePlaylistTracks(p.id, stored.moved(from, to))
+        }
+    }
+
     /** Removes one displayed entry from a static playlist. */
     fun removeEntry(index: Int) {
         val p = playlist.value ?: return
@@ -234,6 +271,23 @@ class PlaylistDetailViewModel @Inject constructor(
             if (storedIndex in stored.indices) {
                 stored.removeAt(storedIndex)
                 playlistRepository.replacePlaylistTracks(p.id, stored)
+            }
+        }
+    }
+}
+
+/**
+ * One displayed playlist row. [key] is "<track id>#<occurrence>", so a track
+ * listed twice gets two distinct keys that stay put while a row is dragged
+ * (an index-based key would change under every move).
+ */
+data class PlaylistRow(val key: String, val track: Track) {
+    companion object {
+        fun of(tracks: List<Track>): List<PlaylistRow> {
+            val seen = HashMap<Long, Int>()
+            return tracks.map { track ->
+                val n = seen.merge(track.id, 1, Int::plus)!!
+                PlaylistRow("${track.id}#$n", track)
             }
         }
     }

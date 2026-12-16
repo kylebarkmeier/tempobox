@@ -3,6 +3,7 @@ package com.tempobox.ui.library
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.PlayArrow
@@ -12,6 +13,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -30,11 +32,14 @@ import com.tempobox.model.LibrarySubview
 import com.tempobox.model.ViewLayout
 import com.tempobox.model.sortKeys
 import com.tempobox.ui.components.ActionDialogHost
+import com.tempobox.ui.components.DragHandle
 import com.tempobox.ui.components.FastScrollLazyColumn
 import com.tempobox.ui.components.SearchIconButton
 import com.tempobox.ui.components.SearchTitleField
 import com.tempobox.ui.components.SortMenuButton
 import com.tempobox.ui.components.TrackRow
+import com.tempobox.ui.components.rememberDragOrder
+import sh.calvin.reorderable.ReorderableItem
 
 /**
  * Detail screens share one scaffold: back button, search, play/shuffle and
@@ -323,6 +328,8 @@ fun PlaylistDetailScreen(
     val playlist by viewModel.playlist.collectAsState()
     val tracks by viewModel.tracks.collectAsState()
     val tracksSort by viewModel.tracksSort.collectAsState()
+    val rows by viewModel.rows.collectAsState()
+    val canReorder by viewModel.canReorder.collectAsState()
 
     val item = playlist?.let { LibraryItem.PlaylistItem(it) }
 
@@ -353,20 +360,41 @@ fun PlaylistDetailScreen(
                 modifier = Modifier.padding(12.dp),
             )
         }
-        FastScrollLazyColumn(Modifier.fillMaxSize()) {
-            itemsIndexed(tracks, key = { index, t -> "$index-${t.id}" }) { index, track ->
-                TrackRow(
-                    track = track,
-                    actions = actions,
-                    // Static playlists only: smart playlists derive their
-                    // content from the rule, so single entries can't be removed.
-                    menuExtras = if (playlist?.isSmart == false) {
-                        listOf("Remove from playlist" to { viewModel.removeEntry(index) })
-                    } else {
-                        emptyList()
-                    },
-                    onClick = { actions.playFrom(tracks, index) },
-                )
+        val listState = rememberLazyListState()
+        val (dragOrder, reorderState) = rememberDragOrder(rows, listState) { it.key }
+        FastScrollLazyColumn(Modifier.fillMaxSize(), state = listState) {
+            itemsIndexed(dragOrder.items, key = { _, row -> row.key }) { index, row ->
+                ReorderableItem(reorderState, key = row.key, enabled = canReorder) { isDragging ->
+                    // Opaque and lifted while dragged, so the rows it passes stay hidden.
+                    Surface(shadowElevation = if (isDragging) 6.dp else 0.dp) {
+                        TrackRow(
+                            track = row.track,
+                            actions = actions,
+                            // Static playlists only: smart playlists derive their
+                            // content from the rule, so single entries can't be removed.
+                            menuExtras = if (playlist?.isSmart == false) {
+                                listOf("Remove from playlist" to { viewModel.removeEntry(index) })
+                            } else {
+                                emptyList()
+                            },
+                            leading = if (canReorder) {
+                                {
+                                    DragHandle(
+                                        onDragStarted = { dragOrder.start(row) },
+                                        onDragStopped = {
+                                            dragOrder.stop(row) { moved, from, to, _ ->
+                                                viewModel.moveEntry(from, to, moved.track.id)
+                                            }
+                                        },
+                                    )
+                                }
+                            } else {
+                                null
+                            },
+                            onClick = { actions.playFrom(tracks, index) },
+                        )
+                    }
+                }
             }
         }
     }
