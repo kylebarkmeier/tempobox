@@ -21,6 +21,10 @@ dependencies {
     api(libs.androidx.media3.exoplayer)
     api(libs.androidx.media3.session)
     api(libs.androidx.media3.common)
+    constraints {
+        // Raises the Guava that Media3 pulls in; see the guava entry in libs.versions.toml.
+        api(libs.guava)
+    }
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.datastore.preferences)
