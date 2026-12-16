@@ -8,6 +8,7 @@ import com.tempobox.model.Corner
 import com.tempobox.model.CornerAction
 import com.tempobox.model.DrawerItem
 import com.tempobox.model.LibraryTab
+import com.tempobox.model.RowButtonAction
 import com.tempobox.model.SwipeAction
 import com.tempobox.model.ThemeConfig
 import com.tempobox.model.ViewLayout
@@ -77,6 +78,7 @@ class DataStoreSettingsRepositoryTest {
         assertThat(settings.ui.drawerItems).isEqualTo(UiSettings.DEFAULT_DRAWER_ITEMS)
         assertThat(settings.ui.artistLayout).isEqualTo(ViewLayout.CARD)
         assertThat(settings.ui.genreLayout).isEqualTo(ViewLayout.LIST) // tab was list-only pre-toggle
+        assertThat(settings.ui.rowButton).isEqualTo(RowButtonAction.PLAY) // the button's original behavior
         assertThat(settings.shuffle.antiRepeat).isTrue() // spec: default ON
         assertThat(settings.shuffle.ratingBias).isFalse()
         assertThat(settings.queue.persistQueue).isTrue()
@@ -124,6 +126,18 @@ class DataStoreSettingsRepositoryTest {
         val ui = repository.settings.first().ui
         assertThat(ui.artistLayout).isEqualTo(ViewLayout.LIST)
         assertThat(ui.genreLayout).isEqualTo(ViewLayout.LIST)
+    }
+
+    @Test
+    fun `row button choice round-trips and a stored group without it keeps Play`() = scope.runTest {
+        repository.updateUi { it.copy(rowButton = RowButtonAction.SHUFFLE) }
+        assertThat(repository.settings.first().ui.rowButton).isEqualTo(RowButtonAction.SHUFFLE)
+
+        // A UI group persisted before the field existed must decode to PLAY.
+        plantRaw("ui", """{"swipeLeft":"SHUFFLE"}""")
+        val ui = repository.settings.first().ui
+        assertThat(ui.swipeLeft).isEqualTo(SwipeAction.SHUFFLE)
+        assertThat(ui.rowButton).isEqualTo(RowButtonAction.PLAY)
     }
 
     @Test

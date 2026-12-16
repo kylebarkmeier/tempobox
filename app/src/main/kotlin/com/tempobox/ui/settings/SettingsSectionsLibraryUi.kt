@@ -29,6 +29,7 @@ import com.tempobox.ui.permissions.rememberAppPermissions
 import kotlinx.coroutines.launch
 import com.tempobox.model.DrawerItem
 import com.tempobox.model.LibraryTab
+import com.tempobox.model.RowButtonAction
 import com.tempobox.model.SwipeAction
 import com.tempobox.ui.components.ConfirmDialog
 import com.tempobox.ui.components.TextInputDialog
@@ -219,7 +220,8 @@ fun treeUriToPath(uri: Uri): String? {
 // ---------------------------------------------------------------- UI
 
 /**
- * Settings ▸ UI: swipe gesture bindings, drawer shortcuts, artist images.
+ * Settings ▸ UI: swipe gesture bindings, the row button, drawer shortcuts,
+ * artist images.
  */
 @Composable
 fun UiSection(viewModel: SettingsViewModel) {
@@ -238,6 +240,17 @@ fun UiSection(viewModel: SettingsViewModel) {
             currentLabel = swipeLabel(settings.ui.swipeRight),
             options = actionsList.map { swipeLabel(it) },
         ) { picked -> viewModel.updateUi { it.copy(swipeRight = actionsList[picked]) } }
+    }
+
+    SettingsDivider()
+    SettingsSection("List rows") {
+        val buttonChoices = RowButtonAction.entries
+        DropdownRow(
+            title = "Row button",
+            subtitle = "The button on artist, album, genre and playlist rows",
+            currentLabel = rowButtonLabel(settings.ui.rowButton),
+            options = buttonChoices.map { rowButtonLabel(it) },
+        ) { picked -> viewModel.updateUi { it.copy(rowButton = buttonChoices[picked]) } }
     }
 
     SettingsDivider()
@@ -373,4 +386,9 @@ fun tabName(tab: LibraryTab): String = when (tab) {
     LibraryTab.GENRES -> "Genres"
     LibraryTab.TRACKS -> "Tracks"
     LibraryTab.PLAYLISTS -> "Playlists"
+}
+
+private fun rowButtonLabel(action: RowButtonAction): String = when (action) {
+    RowButtonAction.PLAY -> "Play"
+    RowButtonAction.SHUFFLE -> "Shuffle"
 }

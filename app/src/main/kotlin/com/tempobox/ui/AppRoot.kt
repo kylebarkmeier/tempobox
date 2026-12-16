@@ -47,6 +47,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.tempobox.model.DrawerItem
 import com.tempobox.model.LibraryTab
+import com.tempobox.ui.components.LocalRowButton
 import com.tempobox.ui.library.LibraryActionsViewModel
 import com.tempobox.ui.navigation.Routes
 import com.tempobox.ui.navigation.TempoBoxNavHost
@@ -125,6 +126,7 @@ fun AppRoot(navController: NavHostController = rememberNavController()) {
         CompositionLocalProvider(
             LocalSnackbar provides snackbarHostState,
             LocalLibraryNavigator provides libraryNavigator,
+            LocalRowButton provides settings.ui.rowButton,
         ) {
             ModalNavigationDrawer(
                 drawerState = drawerState,

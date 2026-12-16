@@ -9,6 +9,7 @@ import com.tempobox.model.Playlist
 import com.tempobox.model.RuleField
 import com.tempobox.model.RuleOp
 import com.tempobox.model.SmartRule
+import com.tempobox.model.RowButtonAction
 import com.tempobox.model.SwipeAction
 import com.tempobox.model.Track
 import com.tempobox.playback.PlayerConnection
@@ -96,6 +97,18 @@ class LibraryActionsViewModelTest {
     @Test
     fun `shuffle delegates to playShuffled`() {
         viewModel.shuffle(LibraryItem.TrackItem(track))
+        coVerify { player.playShuffled(listOf(track)) }
+    }
+
+    @Test
+    fun `the row button plays or shuffles per the setting`() {
+        val item = LibraryItem.TrackItem(track)
+
+        viewModel.rowButton(item, RowButtonAction.PLAY)
+        coVerify { player.playTracks(listOf(track), 0) }
+        coVerify(exactly = 0) { player.playShuffled(any()) }
+
+        viewModel.rowButton(item, RowButtonAction.SHUFFLE)
         coVerify { player.playShuffled(listOf(track)) }
     }
 

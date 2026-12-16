@@ -118,7 +118,10 @@ static playlist in playlist order, ascending, with no search.
 delete once. Every list row, 3-dot menu, swipe gesture, corner button, the
 Now Playing header's menu for the playing track, and queue bulk operation
 dispatches through it, so behavior (and its tests) can't diverge between
-views. The queue panel (screen and Now Playing drawer alike) opens scrolled to
+views. The collection row/card button goes through
+`LibraryActionsViewModel.rowButton`, which plays or shuffles per the
+`UiSettings.rowButton` setting; the app root provides that choice as
+`LocalRowButton`, so rows read it without each subscribing to settings. The queue panel (screen and Now Playing drawer alike) opens scrolled to
 the playing row, found by uid so a search filter or a shuffle-off reorder
 cannot lose it.
 
