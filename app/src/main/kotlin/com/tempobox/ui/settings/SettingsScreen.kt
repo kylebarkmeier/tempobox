@@ -45,7 +45,7 @@ fun SettingsScreen(
         )
         Column(Modifier.verticalScroll(rememberScrollState())) {
             SectionRow("library", "Library", "Locations, scanning, reset", Icons.Filled.LibraryMusic, onOpenSection)
-            SectionRow("ui", "UI", "Swipe gestures, drawer items, artist images", Icons.Filled.TouchApp, onOpenSection)
+            SectionRow("ui", "UI", "Swipe gestures, row button, drawer items, artist images", Icons.Filled.TouchApp, onOpenSection)
             SectionRow("nowplaying", "Now Playing", "Corner buttons, track info", Icons.Filled.PlayCircle, onOpenSection)
             SectionRow("queue", "Queue", "Persistence, confirmations", Icons.AutoMirrored.Filled.QueueMusic, onOpenSection)
             SectionRow("bluetooth", "Bluetooth & buttons", "Autoplay, volume gestures, remapping", Icons.Filled.Bluetooth, onOpenSection)

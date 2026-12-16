@@ -24,7 +24,6 @@ import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -59,6 +58,7 @@ import com.tempobox.ui.components.CollectionRow
 import com.tempobox.ui.components.FastScrollLazyColumn
 import com.tempobox.ui.components.FastScrollLazyVerticalGrid
 import com.tempobox.ui.components.LibraryItemMenu
+import com.tempobox.ui.components.RowPlayButton
 import com.tempobox.ui.components.SearchIconButton
 import com.tempobox.ui.components.SearchTitleField
 import com.tempobox.ui.components.SortMenuButton
@@ -313,12 +313,7 @@ private fun ArtistsTab(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            IconButton(onClick = { actions.play(item) }) {
-                                Icon(
-                                    Icons.Filled.PlayArrow,
-                                    contentDescription = "Play ${artist.name}",
-                                )
-                            }
+                            RowPlayButton(item = item, title = artist.name, actions = actions)
                             LibraryItemMenu(item = item, actions = actions)
                         }
                     }
@@ -395,12 +390,7 @@ fun AlbumsTab(
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        IconButton(onClick = { actions.play(item) }) {
-                            Icon(
-                                Icons.Filled.PlayArrow,
-                                contentDescription = "Play ${album.name}",
-                            )
-                        }
+                        RowPlayButton(item = item, title = album.name, actions = actions)
                         LibraryItemMenu(item = item, actions = actions)
                     }
                 }
@@ -474,12 +464,7 @@ fun GenresTab(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        IconButton(onClick = { actions.play(item) }) {
-                            Icon(
-                                Icons.Filled.PlayArrow,
-                                contentDescription = "Play ${genre.name}",
-                            )
-                        }
+                        RowPlayButton(item = item, title = genre.name, actions = actions)
                         LibraryItemMenu(item = item, actions = actions)
                     }
                 }

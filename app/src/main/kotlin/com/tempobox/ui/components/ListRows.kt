@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -18,6 +19,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,6 +30,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tempobox.common.TimeFormat
+import com.tempobox.model.RowButtonAction
 import com.tempobox.model.STANDARD_SORT_KEYS
 import com.tempobox.model.SortKey
 import com.tempobox.model.SortSpec
@@ -93,7 +96,8 @@ fun TrackRow(
 
 /**
  * Generic list row for collections (artist / album / genre / playlist):
- * artwork, title/subtitle, immediate Play button, standard 3-dot menu.
+ * artwork, title/subtitle, immediate play button ([RowPlayButton]), standard
+ * 3-dot menu.
  */
 @Composable
 fun CollectionRow(
@@ -132,11 +136,29 @@ fun CollectionRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        // Immediate play: overwrites the queue with this item (product spec).
-        IconButton(onClick = { actions.play(item) }) {
-            Icon(Icons.Filled.PlayArrow, contentDescription = "Play $title")
-        }
+        RowPlayButton(item = item, title = title, actions = actions)
         LibraryItemMenu(item = item, actions = actions)
+    }
+}
+
+/**
+ * The Settings ▸ UI row-button choice, provided once at the app root so each
+ * row reads it without subscribing to settings itself.
+ */
+val LocalRowButton = compositionLocalOf { RowButtonAction.PLAY }
+
+/**
+ * Immediate play on a collection row or card: replaces the queue with the
+ * item's tracks, in order or shuffled per [LocalRowButton].
+ */
+@Composable
+fun RowPlayButton(item: LibraryItem, title: String, actions: LibraryActionsViewModel) {
+    val action = LocalRowButton.current
+    IconButton(onClick = { actions.rowButton(item, action) }) {
+        when (action) {
+            RowButtonAction.PLAY -> Icon(Icons.Filled.PlayArrow, contentDescription = "Play $title")
+            RowButtonAction.SHUFFLE -> Icon(Icons.Filled.Shuffle, contentDescription = "Shuffle $title")
+        }
     }
 }
 

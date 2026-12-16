@@ -3,6 +3,17 @@ package com.tempobox.model
 import kotlinx.serialization.Serializable
 
 /**
+ * What the button at the end of an artist, album, genre or playlist row (and
+ * card) does (Settings ▸ UI): replace the queue with the item's tracks in
+ * order, or shuffled per the shuffle settings.
+ */
+@Serializable
+enum class RowButtonAction {
+    PLAY,
+    SHUFFLE,
+}
+
+/**
  * Actions that can be bound to a left/right swipe on any library list item
  * (Settings ▸ UI). CREATE_AUTO_PLAYLIST builds a smart playlist from the
  * swiped item using the current view paradigm (e.g. swiping a genre row

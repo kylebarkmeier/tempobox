@@ -5,6 +5,7 @@ import com.tempobox.model.CornerAction
 import com.tempobox.model.DrawerItem
 import com.tempobox.model.MediaButton
 import com.tempobox.model.MediaButtonAction
+import com.tempobox.model.RowButtonAction
 import com.tempobox.model.SwipeAction
 import com.tempobox.model.ThemeConfig
 import com.tempobox.model.TrackInfoField
@@ -63,6 +64,8 @@ data class UiSettings(
     val albumLayout: ViewLayout = ViewLayout.CARD,
     /** Genres default to LIST: the tab was list-only before the toggle existed. */
     val genreLayout: ViewLayout = ViewLayout.LIST,
+    /** The button on artist/album/genre/playlist rows and cards: Play (the original behavior) or Shuffle. */
+    val rowButton: RowButtonAction = RowButtonAction.PLAY,
 ) {
     companion object {
         val DEFAULT_DRAWER_ITEMS: List<DrawerItem> = listOf(

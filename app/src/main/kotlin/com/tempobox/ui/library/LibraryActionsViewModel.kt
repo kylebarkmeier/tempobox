@@ -9,6 +9,7 @@ import com.tempobox.common.IoDispatcher
 import com.tempobox.library.AddToPlaylistResult
 import com.tempobox.library.LibraryRepository
 import com.tempobox.library.PlaylistRepository
+import com.tempobox.model.RowButtonAction
 import com.tempobox.model.RuleField
 import com.tempobox.model.RuleOp
 import com.tempobox.model.SmartRule
@@ -93,6 +94,14 @@ class LibraryActionsViewModel @Inject constructor(
 
     /** Shuffle (menu): overwrite the queue, shuffled per the user's settings. */
     fun shuffle(item: LibraryItem) = withTracks(item) { playerConnection.playShuffled(it) }
+
+    /** The row/card button, doing what Settings ▸ UI ▸ Row button says. */
+    fun rowButton(item: LibraryItem, action: RowButtonAction) {
+        when (action) {
+            RowButtonAction.PLAY -> play(item)
+            RowButtonAction.SHUFFLE -> shuffle(item)
+        }
+    }
 
     fun addToQueue(item: LibraryItem) = withTracks(item) {
         val added = playerConnection.addToQueue(it)

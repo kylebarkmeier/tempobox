@@ -129,6 +129,8 @@ Bluetooth behavior. No cloud account, no ads, no telemetry.
 **Customization**
 - Custom theme colors, dark mode, optional Material You
 - Configurable swipe gestures (left/right) on every library row
+- Choose whether the button on artist, album, genre and playlist rows and
+  cards plays the item or shuffles it (Settings ▸ UI ▸ Row button)
 - Configurable corner buttons around the Now Playing artwork
 - Configurable track-info lines in Now Playing
 - Add your own library shortcuts to the navigation drawer
