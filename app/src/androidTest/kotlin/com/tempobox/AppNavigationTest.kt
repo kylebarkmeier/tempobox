@@ -2,7 +2,7 @@ package com.tempobox
 
 import android.os.Build
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -50,8 +50,8 @@ class AppNavigationTest {
     @Test
     fun launches_intoLibraryWithAllTabs() {
         // NOTE: "Library" also exists as a (closed) drawer item, so tab labels
-        // are asserted instead of the ambiguous screen title. The tab row is a
-        // ScrollableTabRow, so later tabs start off-screen on narrow displays —
+        // are asserted instead of the ambiguous screen title. The tab row scrolls
+        // horizontally, so later tabs start off-screen on narrow displays:
         // scroll each into view before asserting visibility.
         composeRule.onNodeWithText("Album Artists").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Artists").performScrollTo().assertIsDisplayed()

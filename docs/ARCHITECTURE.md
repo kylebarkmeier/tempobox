@@ -213,7 +213,11 @@ one file per album.
   controllers resolve to null, not a crash). Tapping a browse leaf expands in
   `onSetMediaItems` to its whole context (album or playlist) with the tapped
   track first, the same contract as tapping a row in the app; the car's play
-  button rebuilds the persisted queue via `onPlaybackResumption`.
+  button rebuilds the persisted queue via `onPlaybackResumption`. Media3
+  also calls it with `isForPlayback = false` when System UI only wants the
+  resume card at boot; that call hands out the queue but leaves the player's
+  repeat mode alone, since changing it would save the still-empty player
+  over the stored queue.
 - Voice queries (the assistant's play-from-search through `MainActivity`'s
   intent, another controller's as `requestMetadata.searchQuery` on the
   session, Auto's search screen via `onSearch`, the in-app dialog) resolve
@@ -329,7 +333,10 @@ one file per album.
   deliberate play during a Meet/Discord call sticks.
 - The Now Playing output picker routes audio with
   `ExoPlayer.setPreferredAudioDevice`, reached through a custom session
-  command that `onConnect` grants only to TempoBox's own package.
+  command that `onConnect` grants only to TempoBox's own package. Every
+  other controller gets Media3's full default player and session commands,
+  including ones Media3 does not trust: its untrusted defaults are read-only
+  (no play or pause), which would lock out third-party remotes and watches.
 - Play counting + scrobbling share one rule (`PlayedThreshold`): >30s track,
   half played or 4 minutes. `PlaybackStatsListener` reports per-item play time
   when a playback session ends.

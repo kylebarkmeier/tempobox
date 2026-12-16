@@ -22,7 +22,7 @@ object DatabaseModule {
     fun provideDatabase(@ApplicationContext context: Context): TempoBoxDatabase =
         Room.databaseBuilder(context, TempoBoxDatabase::class.java, TempoBoxDatabase.NAME)
             // v1 is the first shipped schema; from v2 on, real migrations are required.
-            .fallbackToDestructiveMigration()
+            .fallbackToDestructiveMigration(dropAllTables = false)
             .build()
 
     @Provides

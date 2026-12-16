@@ -13,6 +13,7 @@ import android.util.Log
 import android.view.KeyEvent
 import androidx.annotation.OptIn
 import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -258,10 +259,18 @@ class PlaybackService : MediaLibraryService() {
             session: MediaSession,
             controller: MediaSession.ControllerInfo,
         ): MediaSession.ConnectionResult {
+            // The (session, controller) builder gives untrusted controllers
+            // read-only commands (no play or pause). Third-party remotes,
+            // watches and car apps are often untrusted, so every controller
+            // keeps full playback control as before.
+            val accepted = MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
+                .setAvailablePlayerCommands(MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS)
             if (controller.packageName != packageName) {
-                return MediaSession.ConnectionResult.AcceptedResultBuilder(session).build()
+                return accepted
+                    .setAvailableSessionCommands(MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS)
+                    .build()
             }
-            return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+            return accepted
                 .setAvailableSessionCommands(
                     MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS
                         .buildUpon()
@@ -385,9 +394,10 @@ class PlaybackService : MediaLibraryService() {
         override fun onPlaybackResumption(
             mediaSession: MediaSession,
             controller: MediaSession.ControllerInfo,
+            isForPlayback: Boolean,
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> =
             scope.loggedFuture(TAG, "onPlaybackResumption") {
-                resumptionQueue() ?: throw UnsupportedOperationException("nothing to resume")
+                resumptionQueue(isForPlayback) ?: throw UnsupportedOperationException("nothing to resume")
             }
 
         // ------------------------------------------------------ voice search
@@ -475,7 +485,8 @@ class PlaybackService : MediaLibraryService() {
             controllerInfo: MediaSession.ControllerInfo,
             intent: Intent,
         ): Boolean {
-            val keyEvent: KeyEvent = intent.getParcelableExtra(Intent.EXTRA_KEY_EVENT) ?: return false
+            val keyEvent = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_KEY_EVENT, KeyEvent::class.java)
+                ?: return false
             if (keyEvent.action != KeyEvent.ACTION_DOWN) return false
 
             val button = when (keyEvent.keyCode) {
@@ -583,7 +594,7 @@ class PlaybackService : MediaLibraryService() {
     private suspend fun buildVoiceQueue(query: String): VoiceQueue {
         val resolution = voiceSearch.resolve(query)
         if (resolution == null) {
-            resumptionQueue()?.let { return VoiceQueue(it, "no match; resumed the saved queue") }
+            resumptionQueue(isForPlayback = true)?.let { return VoiceQueue(it, "no match; resumed the saved queue") }
             val all = voiceSearch.wholeLibrary(shuffle = true)
                 ?: throw UnsupportedOperationException("no match; the library is empty")
             return VoiceQueue(queueOf(all), "no match; shuffled the whole library (${all.tracks.size} tracks)")
@@ -614,19 +625,16 @@ class PlaybackService : MediaLibraryService() {
     /**
      * The persisted queue as a resumption payload, or null when persistence is
      * off (a stale snapshot must not come back through the car's play button)
-     * or nothing usable was saved. Also restores the saved repeat mode.
+     * or nothing usable was saved. Also restores the saved repeat mode, but
+     * only when [isForPlayback] (see [QueueRestore.repeatModeToApply]).
      */
-    private suspend fun resumptionQueue(): MediaSession.MediaItemsWithStartPosition? {
+    private suspend fun resumptionQueue(isForPlayback: Boolean): MediaSession.MediaItemsWithStartPosition? {
         if (settingsState.value?.queue?.persistQueue == false) return null
         val snapshot = stateStore.load() ?: return null
         val tracks = libraryRepository.getTracksByIds(snapshot.trackIds)
         if (tracks.isEmpty()) return null
         val items = tracks.map { MediaItems.toMediaItem(it, uid = nextServiceUid()) }
-        player.repeatMode = when (snapshot.repeatMode) {
-            RepeatMode.OFF -> Player.REPEAT_MODE_OFF
-            RepeatMode.ALL -> Player.REPEAT_MODE_ALL
-            RepeatMode.ONE -> Player.REPEAT_MODE_ONE
-        }
+        QueueRestore.repeatModeToApply(snapshot.repeatMode, isForPlayback)?.let { player.repeatMode = it }
         // Rows can be gone since the snapshot; the stored index must shift
         // with the dropped entries or an unrelated track resumes.
         val index = QueueRestore.remapIndex(

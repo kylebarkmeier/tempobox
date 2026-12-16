@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import coil.ImageLoader
+import coil.annotation.ExperimentalCoilApi
 import coil.disk.DiskCache
 import coil.fetch.SourceResult
 import coil.request.Options
@@ -25,6 +26,7 @@ import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
+@OptIn(ExperimentalCoilApi::class)
 class TrackArtworkFetcherTest {
 
     @get:Rule val tmp = TemporaryFolder()
