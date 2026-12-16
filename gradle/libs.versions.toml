@@ -4,7 +4,7 @@
 
 [versions]
 # --- Build tooling ---
-agp = "9.5.0"                     # Android Gradle Plugin (needs Gradle >= 9.6.0)
+agp = "9.5.3"                     # Android Gradle Plugin (needs Gradle >= 9.6.0)
 kotlin = "2.5.0"
 # KSP 2.3.x is versioned independently of Kotlin (no version-prefix matching anymore);
 # 2.3.1+ is required for AGP 9 built-in Kotlin, with AGP-9 fixes landing through 2.3.10.
@@ -17,9 +17,9 @@ targetSdk = "35"
 minSdk = "26"                      # java.nio (jaudiotagger) requires 26+
 
 # --- AndroidX / Jetpack ---
-coreKtx = "1.19.1"
-activityCompose = "1.9.3"
-lifecycle = "2.8.7"
+coreKtx = "1.20.0"
+activityCompose = "1.13.0"
+lifecycle = "2.11.1"
 navigationCompose = "2.10.2"
 composeBom = "2026.12.00"
 # Room 2.6.x predates KSP2 and fails under KSP 2.3.x ("unexpected jvm signature V").
@@ -33,7 +33,7 @@ media3 = "1.11.1"
 # 33.3.1-android, which has GHSA-xxph-c9ww-hj94. Drop this once Media3 itself
 # depends on 33.7.2 or later.
 guava = "33.8.0-android"
-glance = "1.1.1"
+glance = "1.2.0"
 workManager = "2.12.0"
 hiltWork = "1.4.0"
 documentfile = "1.1.0"
@@ -52,9 +52,9 @@ reorderable = "3.1.0"              # drag-to-reorder for Compose lazy lists (que
 
 # --- Testing ---
 junit = "4.13.2"
-mockk = "1.14.11"
+mockk = "1.14.13"
 turbine = "1.2.1"
-robolectric = "4.17"
+robolectric = "4.18.1"
 coroutinesTest = "1.11.0"
 androidxTestCore = "1.7.0"
 androidxTestRunner = "1.7.0"
@@ -63,7 +63,7 @@ androidxJunit = "1.3.0"
 espresso = "3.7.0"
 uiautomator = "2.4.1"
 truth = "1.4.5"
-okhttpMockWebServer = "5.5.0"
+okhttpMockWebServer = "5.5.1"
 
 [libraries]
 # AndroidX core
