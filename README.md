@@ -270,9 +270,9 @@ GitHub Actions runs the pipeline (see `.github/workflows/`):
   debug APK build (uploaded as an artifact), and the instrumented Compose
   tests on an API 34 emulator. The emulator job prints a per-test summary
   (counts, each failure with its message) to the log and the job summary,
-  since Gradle itself reports nothing per test for connected tests; the
-  emulator's own ERROR lines about swiftshader color buffers and adb polling
-  during boot are host noise, not test output.
+  since Gradle itself reports nothing per test for connected tests. The
+  emulator's own output goes to a file, uploaded with the test reports when
+  the job fails.
 - **Release** (`release.yml`) runs on a `v*` tag push (or manually): tests,
   builds, optionally signs, and publishes a GitHub Release with the APK and
   auto-generated notes. See [docs/RELEASING.md](docs/RELEASING.md).
