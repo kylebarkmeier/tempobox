@@ -50,10 +50,6 @@ enum class CornerAction {
 /** The four corners of the Now Playing artwork. */
 enum class Corner { TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT }
 
-/** Operations a triple-tap of a volume key can trigger while the screen is off. */
-@Serializable
-enum class VolumeTapAction { NONE, NEXT_TRACK, PREVIOUS_TRACK, PLAY_PAUSE, STOP }
-
 /** Physical/Bluetooth media buttons the user can remap. */
 @Serializable
 enum class MediaButton { PLAY_PAUSE, NEXT, PREVIOUS, STOP }

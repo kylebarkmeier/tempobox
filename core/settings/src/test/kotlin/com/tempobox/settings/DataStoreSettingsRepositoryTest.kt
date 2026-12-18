@@ -8,6 +8,8 @@ import com.tempobox.model.Corner
 import com.tempobox.model.CornerAction
 import com.tempobox.model.DrawerItem
 import com.tempobox.model.LibraryTab
+import com.tempobox.model.MediaButton
+import com.tempobox.model.MediaButtonAction
 import com.tempobox.model.RowButtonAction
 import com.tempobox.model.SwipeAction
 import com.tempobox.model.ThemeConfig
@@ -216,6 +218,19 @@ class DataStoreSettingsRepositoryTest {
         val shuffle = repository.settings.first().shuffle
         assertThat(shuffle.antiRepeat).isFalse()
         assertThat(shuffle.ratingBias).isTrue()
+    }
+
+    @Test
+    fun `a stored bluetooth group with the removed volume gestures keeps its other values`() = scope.runTest {
+        // Written by versions that had triple-tap volume gestures.
+        plantRaw(
+            "bluetooth",
+            """{"startOnConnect":true,"volumeUpTripleTap":"NEXT_TRACK","volumeDownTripleTap":"STOP","buttonRemap":{"NEXT":"PLAY_PAUSE"}}""",
+        )
+
+        val bluetooth = repository.settings.first().bluetooth
+        assertThat(bluetooth.startOnConnect).isTrue()
+        assertThat(bluetooth.buttonRemap).containsExactly(MediaButton.NEXT, MediaButtonAction.PLAY_PAUSE)
     }
 
     @Test

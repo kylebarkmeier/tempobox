@@ -10,7 +10,6 @@ import com.tempobox.model.SwipeAction
 import com.tempobox.model.ThemeConfig
 import com.tempobox.model.TrackInfoField
 import com.tempobox.model.ViewLayout
-import com.tempobox.model.VolumeTapAction
 import kotlinx.serialization.Serializable
 
 /**
@@ -108,10 +107,6 @@ data class QueueSettings(
 data class BluetoothSettings(
     /** Start playback automatically when a Bluetooth audio device connects. */
     val startOnConnect: Boolean = false,
-    /** Triple-tap volume-up action (works with screen off during playback). */
-    val volumeUpTripleTap: VolumeTapAction = VolumeTapAction.NONE,
-    /** Triple-tap volume-down action (works with screen off during playback). */
-    val volumeDownTripleTap: VolumeTapAction = VolumeTapAction.NONE,
     /** Remaps AVRCP/headset media buttons. DEFAULT = system behavior. */
     val buttonRemap: Map<MediaButton, MediaButtonAction> = mapOf(
         MediaButton.PLAY_PAUSE to MediaButtonAction.DEFAULT,
