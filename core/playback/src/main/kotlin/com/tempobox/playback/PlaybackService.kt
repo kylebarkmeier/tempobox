@@ -8,7 +8,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioManager
 import android.os.Bundle
-import android.os.PowerManager
 import android.util.Log
 import android.view.KeyEvent
 import androidx.annotation.OptIn
@@ -37,7 +36,6 @@ import com.tempobox.library.LibraryRepository
 import com.tempobox.model.MediaButton
 import com.tempobox.model.MediaButtonAction
 import com.tempobox.model.RepeatMode
-import com.tempobox.model.VolumeTapAction
 import com.tempobox.remoteplay.RemotePlayController
 import com.tempobox.scrobble.Scrobbler
 import com.tempobox.settings.AppSettings
@@ -73,8 +71,7 @@ import javax.inject.Inject
  *    resumption from the persisted queue
  *  - play counting + Last.fm scrobbling via [PlaybackStatsListener]
  *  - queue persistence/restore across process death ([PlaybackStateStore])
- *  - Bluetooth: start-on-connect, media button remapping, volume triple-tap
- *    gestures with screen off
+ *  - Bluetooth: start-on-connect and media button remapping
  *  - call guarding: automatic playback (start-on-connect, spurious resumes,
  *    AVRCP PLAY from car head units) is suppressed while a call is active
  *    ([CallGuard])
@@ -129,9 +126,6 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private var bluetoothReceiver: BroadcastReceiver? = null
-    private var volumeReceiver: BroadcastReceiver? = null
-    private val tripleTap = VolumeTripleTapDetector()
-    private var volumeBeforeSequence = -1
     private var saveJob: Job? = null
 
     // ------------------------------------------------------------------ lifecycle
@@ -178,7 +172,6 @@ class PlaybackService : MediaLibraryService() {
 
         restoreQueue()
         registerBluetoothReceiver()
-        registerVolumeReceiver()
         startPeriodicSnapshots()
         pruneVanishedFiles()
     }
@@ -237,7 +230,6 @@ class PlaybackService : MediaLibraryService() {
         // with the service (non-blocking; see RemotePlayController.shutdown).
         remotePlay.shutdown()
         bluetoothReceiver?.let(::unregisterReceiver)
-        volumeReceiver?.let(::unregisterReceiver)
         session?.release()
         session = null
         player.release()
@@ -800,72 +792,6 @@ class PlaybackService : MediaLibraryService() {
         bluetoothReceiver = receiver
     }
 
-    // ------------------------------------------------------------------ volume triple-tap
-
-    private fun registerVolumeReceiver() {
-        val audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
-        val powerManager = getSystemService(POWER_SERVICE) as PowerManager
-
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                if (intent.getIntExtra(EXTRA_VOLUME_STREAM_TYPE, -1) != AudioManager.STREAM_MUSIC) return
-                // Gestures are for pocket/lockscreen control: only with screen off.
-                if (powerManager.isInteractive) {
-                    tripleTap.reset()
-                    return
-                }
-                val value = intent.getIntExtra(EXTRA_VOLUME_STREAM_VALUE, -1)
-                val prev = intent.getIntExtra(EXTRA_PREV_VOLUME_STREAM_VALUE, -1)
-                if (value < 0 || prev < 0 || value == prev) return
-
-                val direction = if (value > prev) {
-                    VolumeTripleTapDetector.Direction.UP
-                } else {
-                    VolumeTripleTapDetector.Direction.DOWN
-                }
-                val fired = tripleTap.onVolumeChange(direction, System.currentTimeMillis())
-                if (tripleTap.currentCount == 1) {
-                    // New sequence — remember the volume to restore on trigger.
-                    volumeBeforeSequence = prev
-                }
-                if (fired != null) {
-                    // Undo the volume drift the three taps caused.
-                    if (volumeBeforeSequence >= 0) {
-                        audioManager.setStreamVolume(
-                            AudioManager.STREAM_MUSIC, volumeBeforeSequence, 0,
-                        )
-                    }
-                    volumeBeforeSequence = -1
-                    performVolumeAction(
-                        when (fired) {
-                            VolumeTripleTapDetector.Direction.UP ->
-                                settingsState.value?.bluetooth?.volumeUpTripleTap
-                            VolumeTripleTapDetector.Direction.DOWN ->
-                                settingsState.value?.bluetooth?.volumeDownTripleTap
-                        } ?: VolumeTapAction.NONE,
-                    )
-                }
-            }
-        }
-        ContextCompat.registerReceiver(
-            this,
-            receiver,
-            IntentFilter(VOLUME_CHANGED_ACTION),
-            ContextCompat.RECEIVER_EXPORTED,
-        )
-        volumeReceiver = receiver
-    }
-
-    private fun performVolumeAction(action: VolumeTapAction) {
-        when (action) {
-            VolumeTapAction.NEXT_TRACK -> player.seekToNextMediaItem()
-            VolumeTapAction.PREVIOUS_TRACK -> player.seekToPreviousMediaItem()
-            VolumeTapAction.PLAY_PAUSE -> if (player.isPlaying) player.pause() else player.play()
-            VolumeTapAction.STOP -> player.stop()
-            VolumeTapAction.NONE -> Unit
-        }
-    }
-
     companion object {
         private const val TAG = "PlaybackService"
 
@@ -885,11 +811,5 @@ class PlaybackService : MediaLibraryService() {
         const val ACTION_SET_AUDIO_OUTPUT = "com.tempobox.action.SET_AUDIO_OUTPUT"
         const val EXTRA_AUDIO_DEVICE_ID = "deviceId"
         const val AUDIO_DEVICE_AUTO = -1
-
-        // Hidden-but-stable AudioManager broadcast constants.
-        private const val VOLUME_CHANGED_ACTION = "android.media.VOLUME_CHANGED_ACTION"
-        private const val EXTRA_VOLUME_STREAM_TYPE = "android.media.EXTRA_VOLUME_STREAM_TYPE"
-        private const val EXTRA_VOLUME_STREAM_VALUE = "android.media.EXTRA_VOLUME_STREAM_VALUE"
-        private const val EXTRA_PREV_VOLUME_STREAM_VALUE = "android.media.EXTRA_PREV_VOLUME_STREAM_VALUE"
     }
 }

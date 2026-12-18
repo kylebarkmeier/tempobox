@@ -48,7 +48,7 @@ fun SettingsScreen(
             SectionRow("ui", "UI", "Swipe gestures, row button, drawer items, artist images", Icons.Filled.TouchApp, onOpenSection)
             SectionRow("nowplaying", "Now Playing", "Corner buttons, track info", Icons.Filled.PlayCircle, onOpenSection)
             SectionRow("queue", "Queue", "Persistence, confirmations", Icons.AutoMirrored.Filled.QueueMusic, onOpenSection)
-            SectionRow("bluetooth", "Bluetooth & buttons", "Autoplay, volume gestures, remapping", Icons.Filled.Bluetooth, onOpenSection)
+            SectionRow("bluetooth", "Bluetooth & buttons", "Autoplay, button remapping", Icons.Filled.Bluetooth, onOpenSection)
             SectionRow("shuffle", "Shuffle", "Anti-repeat, rating bias", Icons.Filled.Shuffle, onOpenSection)
             SectionRow("scrobbling", "Scrobbling", "Hand played tracks to your scrobbler app", Icons.Filled.CloudSync, onOpenSection)
             SectionRow("theme", "Theme", "Colors, dark mode", Icons.Filled.Palette, onOpenSection)

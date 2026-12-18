@@ -34,7 +34,6 @@ import com.tempobox.model.MediaButton
 import com.tempobox.model.MediaButtonAction
 import com.tempobox.model.ThemeConfig
 import com.tempobox.model.TrackInfoField
-import com.tempobox.model.VolumeTapAction
 import com.tempobox.ui.nowplaying.cornerLabel
 import com.tempobox.ui.permissions.rememberAppPermissions
 
@@ -135,16 +134,15 @@ fun QueueSection(viewModel: SettingsViewModel) {
 
 // ---------------------------------------------------------------- Bluetooth
 
-/** Settings ▸ Bluetooth: autoplay, volume triple-tap gestures, remapping. */
+/** Settings ▸ Bluetooth: autoplay and headset button remapping. */
 @Composable
 fun BluetoothSection(viewModel: SettingsViewModel) {
     val settings by viewModel.settings.collectAsState()
-    val tapActions = VolumeTapAction.entries
     val remapActions = MediaButtonAction.entries
 
     // Start-on-connect listens for ACL_CONNECTED broadcasts, which API 31+
-    // only delivers with BLUETOOTH_CONNECT granted. The other Bluetooth
-    // features (button remap, volume taps) need no runtime permission.
+    // only delivers with BLUETOOTH_CONNECT granted. Button remapping needs
+    // no runtime permission.
     val permissions by rememberAppPermissions()
     val bluetoothPermissionRequest = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
@@ -172,31 +170,6 @@ fun BluetoothSection(viewModel: SettingsViewModel) {
     }
 
     SettingsDivider()
-    SettingsSection("Volume button gestures (screen off)") {
-        Text(
-            "Triple-press a volume key while the screen is off to trigger an action. " +
-                "The volume level is restored automatically. Note: gestures can't start " +
-                "while volume is already at its minimum or maximum.",
-            style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
-        DropdownRow(
-            title = "Triple-tap volume up",
-            currentLabel = tapActionName(settings.bluetooth.volumeUpTripleTap),
-            options = tapActions.map { tapActionName(it) },
-        ) { picked ->
-            viewModel.updateBluetooth { it.copy(volumeUpTripleTap = tapActions[picked]) }
-        }
-        DropdownRow(
-            title = "Triple-tap volume down",
-            currentLabel = tapActionName(settings.bluetooth.volumeDownTripleTap),
-            options = tapActions.map { tapActionName(it) },
-        ) { picked ->
-            viewModel.updateBluetooth { it.copy(volumeDownTripleTap = tapActions[picked]) }
-        }
-    }
-
-    SettingsDivider()
     SettingsSection("Headset button remapping") {
         MediaButton.entries.forEach { button ->
             val current = settings.bluetooth.buttonRemap[button] ?: MediaButtonAction.DEFAULT
@@ -211,14 +184,6 @@ fun BluetoothSection(viewModel: SettingsViewModel) {
             }
         }
     }
-}
-
-private fun tapActionName(action: VolumeTapAction): String = when (action) {
-    VolumeTapAction.NONE -> "Nothing"
-    VolumeTapAction.NEXT_TRACK -> "Next track"
-    VolumeTapAction.PREVIOUS_TRACK -> "Previous track"
-    VolumeTapAction.PLAY_PAUSE -> "Play / pause"
-    VolumeTapAction.STOP -> "Stop"
 }
 
 private fun mediaButtonName(button: MediaButton): String = when (button) {

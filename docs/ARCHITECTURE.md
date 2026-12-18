@@ -347,10 +347,12 @@ one file per album.
 - The queue snapshot (track ids, index, position, repeat) persists to its own
   DataStore, debounced plus every 15s while playing; restore happens in
   `onCreate` with `playWhenReady = false`.
-- Bluetooth glue lives in the service: ACL-connect autoplay, media-button
-  remap in `onMediaButtonEvent`, and a `VOLUME_CHANGED_ACTION` receiver feeding
-  the pure `VolumeTripleTapDetector` (screen-off only; restores the volume the
-  sequence consumed).
+- Bluetooth glue lives in the service: ACL-connect autoplay and media-button
+  remap in `onMediaButtonEvent`. There are no volume-key gestures: Android
+  gives apps no long-press on volume keys while the screen is off, and the
+  triple-press gesture that stood in for it was removed because it misfired
+  (it reset the volume after any three quick steps, a Bluetooth speaker's
+  own buttons included).
 
 ## Network play (core:remoteplay)
 

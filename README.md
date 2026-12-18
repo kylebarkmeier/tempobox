@@ -129,8 +129,7 @@ Bluetooth behavior. No cloud account, no ads, no telemetry.
   Scrobbler, etc. pick up. No account or API keys in TempoBox
 - Home screen widget: art, artist, title, shuffle/prev/play/next/repeat
 - "Set album art as wallpaper" corner action
-- Bluetooth: start-on-connect, media-button remapping, and triple-tap volume
-  gestures that work with the screen off
+- Bluetooth: start-on-connect and media-button remapping
 
 **Customization**
 - Custom theme colors, dark mode, optional Material You
@@ -306,8 +305,6 @@ controls.
 - Scrobbling needs a scrobbler app on the device (the Last.fm app or a
   dedicated scrobbler); the Discogs artist-image integration needs your own
   (free) Discogs token, since TempoBox ships with no credentials.
-- Volume triple-tap gestures can't begin when the volume is already at its
-  minimum/maximum (Android emits no volume-change event to observe).
 - Network play is DLNA/UPnP only: Google Cast needs Play services and AirPlay
   has no open Android sender, so neither fits a sideloaded app. Renderer
   support varies by device (format support follows the renderer's decoders;

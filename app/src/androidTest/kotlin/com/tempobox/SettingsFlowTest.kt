@@ -98,11 +98,11 @@ class SettingsFlowTest {
     }
 
     @Test
-    fun bluetoothSection_exposesGesturesAndRemapping() {
+    fun bluetoothSection_exposesAutoplayAndRemapping() {
         openSettings()
         composeRule.onNodeWithText("Bluetooth & buttons").performClick()
         composeRule.onNodeWithText("Start playback on connect").assertIsDisplayed()
-        composeRule.onNodeWithText("Triple-tap volume up").assertIsDisplayed()
+        composeRule.onNodeWithText("Volume button gestures (screen off)").assertDoesNotExist()
         composeRule.onNodeWithText("Play/pause button").assertIsDisplayed()
     }
 
