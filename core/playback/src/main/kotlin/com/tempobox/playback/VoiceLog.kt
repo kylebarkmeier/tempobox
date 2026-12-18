@@ -5,12 +5,8 @@ import android.util.Log
 import com.tempobox.common.ApplicationScope
 import com.tempobox.common.IoDispatcher
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId
@@ -28,7 +24,7 @@ import javax.inject.Singleton
  * Each line is also written to logcat under the `VoiceLog` tag, the tag to
  * filter on for voice requests (a crash inside the code that handled one
  * still logs under that code's own tag). Lines land in the order they were
- * recorded: one writer coroutine drains a channel.
+ * recorded ([RotatingLineFile]).
  *
  * Pull from a debug build with
  * `adb exec-out run-as com.tempobox.debug cat no_backup/voice/commands.log`
@@ -36,10 +32,10 @@ import javax.inject.Singleton
  */
 @Singleton
 class VoiceLog internal constructor(
-    private val file: File,
-    private val dispatcher: CoroutineDispatcher,
-    private val scope: CoroutineScope,
-    private val maxBytes: Long = MAX_BYTES,
+    file: File,
+    dispatcher: CoroutineDispatcher,
+    scope: CoroutineScope,
+    maxBytes: Long = MAX_BYTES,
 ) {
 
     @Inject
@@ -49,12 +45,7 @@ class VoiceLog internal constructor(
         @ApplicationScope scope: CoroutineScope,
     ) : this(File(context.noBackupFilesDir, "voice/commands.log"), dispatcher, scope)
 
-    /** Lines wait here for the single writer, so two quick records cannot swap places in the file. */
-    private val pending = Channel<String>(Channel.UNLIMITED)
-
-    init {
-        scope.launch { for (line in pending) write(line) }
-    }
+    private val out = RotatingLineFile(file, dispatcher, scope, maxBytes, TAG)
 
     /**
      * Records one event; the line is written in the background. [command]
@@ -80,37 +71,7 @@ class VoiceLog internal constructor(
             append(" outcome=").append(quote(outcome))
         }
         Log.i(TAG, line)
-        pending.trySend(line) // unlimited buffer: never fails while the channel is open
-    }
-
-    private suspend fun write(line: String) = withContext(dispatcher) {
-        try {
-            rotateIfFull()
-            val dir = file.parentFile
-            if (dir != null && !dir.isDirectory && !dir.mkdirs()) {
-                Log.w(TAG, "Could not create ${dir.path}; voice log line dropped")
-                return@withContext
-            }
-            file.appendText(line + "\n")
-        } catch (e: Exception) {
-            // One writer serves every line: a SecurityException or the like
-            // must not end it, so anything but cancellation is logged here.
-            if (e is CancellationException) throw e
-            Log.w(TAG, "Could not write the voice log", e)
-        }
-    }
-
-    /** Keeps one previous generation so a pull right after rotation loses nothing recent. */
-    private fun rotateIfFull() {
-        if (!file.isFile || file.length() < maxBytes) return
-        val previous = File(file.path + ".1")
-        if (previous.exists() && !previous.delete()) {
-            Log.w(TAG, "Could not delete ${previous.path}; keeping the oversized log")
-            return
-        }
-        if (!file.renameTo(previous)) {
-            Log.w(TAG, "Could not rotate ${file.path}; keeping the oversized log")
-        }
+        out.append(line)
     }
 
     private fun quote(value: String): String =
