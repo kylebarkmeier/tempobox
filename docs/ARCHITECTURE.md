@@ -285,6 +285,33 @@ one file per album.
   errors, keeping any partial transcription. Pull it from a debug build with
   `adb exec-out run-as com.tempobox.debug cat no_backup/voice/commands.log`.
   A new voice entry point must record there too.
+- Debug builds also keep `AudioEventLog` (`core:playback`) at
+  `no_backup/audio/events.log` (512 KB, one rotated generation `.1`; the
+  same `RotatingLineFile` writer as `VoiceLog`) for reports like "the sound
+  dipped" or "it went muddy" that logcat has long forgotten by the time
+  they arrive. `AudioEventRecorder`, attached by `PlaybackService` only when
+  the app is debuggable, writes one `event key=value` line (values from
+  tags have control characters blanked) for each of: `service-start` (the
+  connected outputs and music volume) and `service-stop`; `track` (with the
+  transition reason); `play`, `pause` and `play-reason` (a new Media3 reason
+  with no change of state), the reason being focus loss, output
+  disconnected, end of item, or `request` for any play/pause call;
+  `suppression` (transient focus loss); `state` with the buffered time;
+  `underrun`, `sink-error` and `codec-error`; `input-format`; `audio-track`
+  setup (encoding, rate, channel mask, buffer, offload) and
+  `audio-track-released`; `player-error`; `player-volume`; `volume` (music
+  stream steps, tracked by the recorder; a Bluetooth speaker that lowers
+  itself shows up here); `output-added` and `output-removed`; `audio-mode`
+  (calls, Android 12+); and `app-action` whenever the service plays,
+  pauses or sets the volume on its own (call guard, start on connect,
+  volume gestures and their volume restore, media-button remaps), so a
+  `request` is never mistaken for the user. `pos` is the audible position;
+  `reading-next=true` marks events from the next item the renderer is
+  already reading for gapless playback. Ducking is not in it: Media3 does
+  not report a duck, and `adb shell dumpsys audio` already lists which app
+  asked to duck and when. Write failures are logged once per cause.
+  Pull it with
+  `adb exec-out run-as com.tempobox.debug cat no_backup/audio/events.log`.
 - In-app voice commands need no assistant: `VoiceCommandActivity` (a transient
   dialog reachable from the Library top bar, the home-screen widget's mic
   button, and a Quick Settings tile) captures one utterance with the device's

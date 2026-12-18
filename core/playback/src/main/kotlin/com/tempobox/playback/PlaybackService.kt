@@ -98,6 +98,7 @@ class PlaybackService : MediaLibraryService() {
     @Inject lateinit var browseTree: LibraryBrowseTree
     @Inject lateinit var voiceSearch: VoiceSearch
     @Inject lateinit var voiceLog: VoiceLog
+    @Inject lateinit var audioEventLog: AudioEventLog
     @Inject lateinit var shuffleEngine: ShuffleEngine
     @Inject lateinit var remotePlay: RemotePlayController
     @Inject @IoDispatcher lateinit var ioDispatcher: CoroutineDispatcher
@@ -130,6 +131,7 @@ class PlaybackService : MediaLibraryService() {
 
     private var bluetoothReceiver: BroadcastReceiver? = null
     private var volumeReceiver: BroadcastReceiver? = null
+    private var audioEventRecorder: AudioEventRecorder? = null
     private val tripleTap = VolumeTripleTapDetector()
     private var volumeBeforeSequence = -1
     private var saveJob: Job? = null
@@ -168,6 +170,12 @@ class PlaybackService : MediaLibraryService() {
         )
 
         player.addListener(playerListener)
+        if (audioEventLog.enabled) {
+            audioEventRecorder = AudioEventRecorder(this, audioEventLog).also {
+                player.addAnalyticsListener(it)
+                it.start()
+            }
+        }
 
         session = MediaLibrarySession.Builder(this, player, sessionCallback)
             .setBitmapLoader(
@@ -241,6 +249,7 @@ class PlaybackService : MediaLibraryService() {
         session?.release()
         session = null
         player.release()
+        audioEventRecorder?.stop()
         scope.cancel()
         super.onDestroy()
     }
@@ -504,6 +513,7 @@ class PlaybackService : MediaLibraryService() {
                 ?: MediaButtonAction.DEFAULT
             if (remap == MediaButtonAction.DEFAULT) return false // stock behavior
 
+            audioEventLog.record("app-action", "action" to "media-button-remap", "button" to button, "to" to remap)
             when (remap) {
                 MediaButtonAction.PLAY_PAUSE -> if (player.isPlaying) player.pause() else player.play()
                 MediaButtonAction.NEXT_TRACK -> player.seekToNextMediaItem()
@@ -542,6 +552,7 @@ class PlaybackService : MediaLibraryService() {
                     delay(CallGuard.RECHECK_DELAY_MS)
                     if (CallGuard.shouldPauseNow(player.isPlaying, audioManager.mode)) {
                         Log.i(TAG, "Pausing playback that started during a call")
+                        audioEventLog.record("app-action", "action" to "call-guard-pause")
                         player.pause()
                     }
                 }
@@ -782,6 +793,7 @@ class PlaybackService : MediaLibraryService() {
                         // A car answering a call also fires connect events —
                         // never autoplay into the call.
                         if (CallGuard.isCallMode(audioManager.mode)) return@launch
+                        audioEventLog.record("app-action", "action" to "start-on-connect")
                         player.prepare()
                         player.play()
                     }
@@ -831,6 +843,12 @@ class PlaybackService : MediaLibraryService() {
                 if (fired != null) {
                     // Undo the volume drift the three taps caused.
                     if (volumeBeforeSequence >= 0) {
+                        audioEventLog.record(
+                            "app-action",
+                            "action" to "volume-gesture-restore",
+                            "direction" to fired,
+                            "to" to volumeBeforeSequence,
+                        )
                         audioManager.setStreamVolume(
                             AudioManager.STREAM_MUSIC, volumeBeforeSequence, 0,
                         )
@@ -857,6 +875,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun performVolumeAction(action: VolumeTapAction) {
+        if (action != VolumeTapAction.NONE) audioEventLog.record("app-action", "action" to "volume-gesture", "to" to action)
         when (action) {
             VolumeTapAction.NEXT_TRACK -> player.seekToNextMediaItem()
             VolumeTapAction.PREVIOUS_TRACK -> player.seekToPreviousMediaItem()
